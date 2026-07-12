@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  .gamegrid{
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap:16px; width:100%; max-width:820px; margin-top:10px;
+  }
+  .gamecard{
+    background: var(--cream); border-radius:20px; padding:18px 16px 16px;
+    box-shadow: 0 5px 0 rgba(0,0,0,.1), 0 6px 12px rgba(0,0,0,.1);
+    text-decoration:none; color:var(--plum); display:flex; flex-direction:column; gap:8px;
+    transition: transform .12s ease;
+    position:relative;
+  }
+  .gamecard:hover{ transform: translateY(-4px); }
+  .gamecard:active{ transform: translateY(1px); }
+  .gc-icon{ font-size:40px; }
+  .gc-title{ font-size:19px; font-weight:bold; }
+  .gc-desc{ font-size:14px; opacity:.85; line-height:1.35; }
+  .gc-tag{
+    position:absolute; top:14px; right:14px; background:var(--sun); color:var(--plum);
+    font-size:11px; font-weight:bold; padding:3px 9px; border-radius:12px;
+  }
+  .gc-tag.new{ background: var(--berry); color:#fff; }
+  .sectionLabel{
+    color: var(--cream); font-weight:bold; font-size:15px; margin: 18px 0 2px; width:100%; max-width:820px;
+    text-shadow: 0 2px 0 rgba(74,59,92,.3);
+  }
+  .badgebar{
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:820px; margin:6px 0 2px;
+  }
+  .badge{
+    background: rgba(255,255,255,.85); border-radius:14px; padding:4px 10px; font-size:12px; color:var(--plum); font-weight:bold;
+  }
+  .ageSwitchBtn{
+    font-family:inherit; font-weight:bold; font-size:13px; color:var(--plum); background:var(--cream);
+    border:none; border-radius:20px; padding:8px 14px; box-shadow:0 3px 0 rgba(0,0,0,.1); cursor:pointer;
+  }
+  .aboutCard{
+    background: rgba(255,255,255,.85); border-radius:18px; padding:14px 18px; max-width:820px; width:100%;
+    text-align:center; margin-top:22px; color:var(--plum); font-size:12px; line-height:1.6;
+  }
+  .installCard{
+    background: var(--cream); border-radius:20px; padding:16px 18px; max-width:820px; width:100%;
+    text-align:center; margin: 4px 0 4px; box-shadow: 0 4px 0 rgba(0,0,0,.1);
+  }
+  .installCard.hidden{ display:none; }
+  .installTitle{ color:var(--plum); font-weight:bold; font-size:16px; margin-bottom:6px; }
+  .installBtn{
+    font-family:inherit; font-weight:bold; font-size:14px; color:#fff; background: var(--berry);
+    border:none; border-radius:20px; padding:10px 20px; cursor:pointer; box-shadow:0 4px 0 #c94d78; margin: 4px 0 10px;
+  }
+  .installSteps{ text-align:left; max-width:480px; margin:0 auto; font-size:13px; color:var(--plum); }
+  .installSteps summary{ cursor:pointer; font-weight:bold; padding:6px 0; }
+  .installSteps ol{ margin:6px 0 10px; padding-left:20px; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<header>
+  <h1>🌼 Twinkle's Learning World</h1>
+  <div class="subtitle">Pick an activity and let's learn something fun!</div>
+</header>
+
+<div class="installCard" id="installCard">
+  <div class="installTitle">📲 Add Twinkle to your tablet's home screen</div>
+  <button class="installBtn" id="installNowBtn" style="display:none;">⬇️ Install Now</button>
+  <details class="installSteps" id="iosSteps">
+    <summary>📱 iPad / iPhone (Safari) steps</summary>
+    <ol>
+      <li>Open this page in <strong>Safari</strong>.</li>
+      <li>Tap the <strong>Share</strong> icon (square with an arrow) in the toolbar.</li>
+      <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
+      <li>Tap <strong>Add</strong> — Twinkle now opens full-screen from the home screen, just like an app.</li>
+    </ol>
+  </details>
+  <details class="installSteps" id="androidSteps">
+    <summary>🤖 Android tablet (Chrome) steps</summary>
+    <ol>
+      <li>Open this page in <strong>Chrome</strong>.</li>
+      <li>Tap the <strong>⋮ menu</strong> in the top right.</li>
+      <li>Tap <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</li>
+      <li>Confirm — Twinkle's icon appears on the home screen.</li>
+    </ol>
+  </details>
+</div>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span> stars</div>
+
+  <button class="ageSwitchBtn" id="ageSwitchBtn">🎚️ Change my age</button>
+  <div class="pill">🏅 <span id="badgeCount">0</span> badges</div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Hi! I'm Twinkle! What should we learn today?</div>
+</div>
+
+<main>
+  <div class="gamegrid">
+    <a class="gamecard" href="meadow-match.html">
+      <div class="gc-icon">🌸</div>
+      <div class="gc-title">Meadow Match</div>
+      <div class="gc-desc">Flip the flowers and find the matching pairs. A memory game with growing meadows!</div>
+    </a>
+
+    <a class="gamecard" href="math-meadow.html">
+      <div class="gc-icon">🧮</div>
+      <div class="gc-title">Math Meadow</div>
+      <div class="gc-desc">Missing numbers, addition, multiplication and a speedy math quiz.</div>
+    </a>
+
+    <a class="gamecard" href="counting-garden.html">
+      <span class="gc-tag new">NEW</span>
+      <div class="gc-icon">🥭</div>
+      <div class="gc-title">Counting Garden</div>
+      <div class="gc-desc">Count the pictures — like 5 mangos — and match them to the right number and number word.</div>
+    </a>
+
+    <a class="gamecard" href="spelling-garden.html">
+      <div class="gc-icon">🔤</div>
+      <div class="gc-title">Spelling Garden</div>
+      <div class="gc-desc">Fill in missing letters and build words from scrabble-style tiles.</div>
+    </a>
+
+    <a class="gamecard" href="word-world.html">
+      <span class="gc-tag new">NEW</span>
+      <div class="gc-icon">📚</div>
+      <div class="gc-title">Word World</div>
+      <div class="gc-desc">Learn animals, naming words, pronouns, and action words with pictures and sounds.</div>
+    </a>
+
+    <a class="gamecard" href="world-atlas.html">
+      <div class="gc-icon">🗺️</div>
+      <div class="gc-title">World Atlas Explorer</div>
+      <div class="gc-desc">Explore continents, learn countries and capital cities, and hear them pronounced.</div>
+    </a>
+
+    <a class="gamecard" href="science-discoveries.html">
+      <div class="gc-icon">🔬</div>
+      <div class="gc-title">Science Discoveries</div>
+      <div class="gc-desc">Meet famous scientists, hear their names pronounced, and learn what they discovered.</div>
+    </a>
+
+    <a class="gamecard" href="puzzle-teamwork.html">
+      <div class="gc-icon">🧩</div>
+      <div class="gc-title">Puzzle &amp; Teamwork</div>
+      <div class="gc-desc">Solve a sliding picture puzzle and play a two-player teamwork challenge.</div>
+    </a>
+
+    <a class="gamecard" href="learning-journal.html">
+      <span class="gc-tag new">NEW</span>
+      <div class="gc-icon">🎙️</div>
+      <div class="gc-title">My Learning Journal</div>
+      <div class="gc-desc">Tell Twinkle about your day and get a personal learning guide made just for you.</div>
+    </a>
+  </div>
+
+  <div class="badgebar" id="badgeBar"></div>
+
+  <div class="aboutCard">
+    🌼 <strong>Twinkle's Learning World</strong><br>
+    Created by <strong>Tony Onoja</strong>, School of Health Sciences, University of Surrey, UK<br>
+    Contact: <a href="mailto:donmaston09@gmail.com" style="color:var(--plum);">donmaston09@gmail.com</a><br>
+    All progress and journal entries are stored only on this device.
+  </div>
+</main>
+
+<footer>Made with care for curious young learners 🌱 · Twinkle's Learning World</footer>
+
+<script src="shared.js"></script>
+<script>
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('hub');
+  document.querySelectorAll('[data-star-total]').forEach(el => el.textContent = Twinkle.getStars());
+
+  const badges = Twinkle.getBadges();
+  document.getElementById('badgeCount').textContent = badges.length;
+  const badgeBar = document.getElementById('badgeBar');
+  function renderBadges(){
+    badgeBar.innerHTML = '';
+    Twinkle.getBadges().slice(-8).forEach(b=>{
+      const d = document.createElement('div');
+      d.className = 'badge';
+      d.textContent = '🏅 ' + b.label;
+      badgeBar.appendChild(d);
+    });
+  }
+  renderBadges();
+
+  // ---------- Install as app ----------
+  const installCard = document.getElementById('installCard');
+  const installNowBtn = document.getElementById('installNowBtn');
+  const iosSteps = document.getElementById('iosSteps');
+  const androidSteps = document.getElementById('androidSteps');
+
+  if(Twinkle.isStandalone()){
+    installCard.classList.add('hidden');
+  } else {
+    const platform = Twinkle.platformHint();
+    if(platform === 'ios'){ androidSteps.style.display = 'none'; iosSteps.open = true; }
+    else if(platform === 'android'){ iosSteps.style.display = 'none'; androidSteps.open = true; }
+
+    function refreshInstallBtn(){
+      if(Twinkle.canInstall()){ installNowBtn.style.display = ''; }
+    }
+    refreshInstallBtn();
+    document.addEventListener('twinkle-install-available', refreshInstallBtn);
+
+    installNowBtn.addEventListener('click', async ()=>{
+      Twinkle.ensureAudio();
+      const outcome = await Twinkle.installApp();
+      if(outcome === 'accepted'){
+        Twinkle.say("Yay! Twinkle is on your home screen now!", 'happy');
+        installNowBtn.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('appinstalled', ()=>{ installCard.classList.add('hidden'); });
+  }
+
+  document.getElementById('ageSwitchBtn').addEventListener('click', ()=>{
+    Twinkle.ensureAudio();
+    Twinkle.reopenAgeSwitcher(()=>{
+      const labels = {small:"Nice and easy does it!", medium:"Just right, let's go!", big:"Big kid challenge, awesome!"};
+      Twinkle.say(labels[Twinkle.getAge()], 'happy');
+    });
+  });
+
+  function initPage(){
+    const greetings = [
+      "Hi! I'm Twinkle! What should we learn today?",
+      "So many fun things to try! Pick a card!",
+      "Ready for an adventure in learning?"
+    ];
+    document.getElementById('speech').textContent = Twinkle.pick(greetings);
+
+    let hasGreeted = false;
+    function greetOnce(){
+      if(hasGreeted) return;
+      hasGreeted = true;
+      Twinkle.ensureAudio();
+      Twinkle.speak("Hi! I'm Twinkle! Pick a card to start learning and playing!");
+      document.removeEventListener('pointerdown', greetOnce);
+    }
+    document.addEventListener('pointerdown', greetOnce);
+  }
+
+  Twinkle.ensureOnboarded(initPage);
+</script>
+</body>
+</html>

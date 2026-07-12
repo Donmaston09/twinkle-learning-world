@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Counting Garden — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+  .qcard{
+    background: var(--cream); border-radius:24px; padding: 26px 22px; text-align:center;
+    box-shadow: 0 5px 0 rgba(0,0,0,.12), 0 6px 12px rgba(0,0,0,.1); width:100%; max-width:520px; margin-bottom:16px;
+  }
+  .qprompt{ font-size: clamp(15px, 3.6vw, 19px); color:var(--plum); font-weight:bold; margin-bottom:12px; }
+  .objectGrid{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center;
+    min-height:90px; margin-bottom:6px;
+  }
+  .objectGrid span{ font-size: clamp(28px, 8vw, 44px); animation: pop2 .35s ease; }
+  @keyframes pop2{ from{ transform: scale(0);} to{ transform: scale(1);} }
+  .choices{ display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; width:100%; max-width:480px; }
+  .choice{
+    font-family:inherit; font-size: clamp(18px, 4.6vw, 24px); font-weight:bold; color:var(--plum);
+    background:#fff; border:none; border-radius:18px; padding:16px 10px; cursor:pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,.1);
+  }
+  .choice:active{ transform: translateY(2px); }
+  .choice.correct{ background: var(--sun); }
+  .choice.wrong{ background:#ffb4b4; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🥭 Counting Garden</h1>
+  <div class="subtitle">Count the pictures and match the number!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill">🔥 Streak <span id="streakNum">0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Let's count things in the garden!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab" data-mode="numeral">🔢 Count to Number</button>
+    <button class="tab" data-mode="word">🔤 Count to Word</button>
+  </div>
+
+  <div class="qcard">
+    <div class="qprompt" id="qprompt">How many mangos?</div>
+    <div class="objectGrid" id="objectGrid"></div>
+  </div>
+  <div class="choices" id="choices"></div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="nextBtn">🔄 New Question</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Count out loud, then tap the right answer!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('counting-garden');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=>{ Twinkle.setAge(ageSelect.value); newQuestion(); });
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const objects = [
+    {emoji:'🥭', name:'mango', plural:'mangos'},
+    {emoji:'🍎', name:'apple', plural:'apples'},
+    {emoji:'🍌', name:'banana', plural:'bananas'},
+    {emoji:'🌸', name:'flower', plural:'flowers'},
+    {emoji:'⭐', name:'star', plural:'stars'},
+    {emoji:'🐝', name:'bee', plural:'bees'},
+    {emoji:'🍓', name:'strawberry', plural:'strawberries'},
+    {emoji:'🎈', name:'balloon', plural:'balloons'},
+    {emoji:'🐞', name:'ladybug', plural:'ladybugs'},
+    {emoji:'🍄', name:'mushroom', plural:'mushrooms'}
+  ];
+  const numberWords = ['zero','one','two','three','four','five','six','seven','eight','nine','ten',
+    'eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+
+  let mode = 'numeral';
+  let streak = 0;
+  const streakNumEl = document.getElementById('streakNum');
+  let current = null;
+
+  function maxCount(){
+    const band = Twinkle.getAge();
+    return band === 'small' ? 5 : (band === 'medium' ? 10 : 20);
+  }
+
+  function makeChoices(answer, maxVal){
+    const set = new Set([answer]);
+    while(set.size < 4){
+      const delta = Twinkle.randInt(1, 3);
+      const cand = Math.random() < 0.5 ? answer + delta : answer - delta;
+      if(cand >= 1 && cand <= maxVal) set.add(cand);
+    }
+    return Twinkle.shuffle(Array.from(set));
+  }
+
+  function newQuestion(){
+    const obj = Twinkle.pick(objects);
+    const count = Twinkle.randInt(1, maxCount());
+    current = { obj, count };
+    document.getElementById('qprompt').textContent = mode === 'numeral'
+      ? `How many ${obj.plural}?`
+      : `Count the ${obj.plural}, then pick the number word!`;
+    const grid = document.getElementById('objectGrid');
+    grid.innerHTML = '';
+    for(let i=0;i<count;i++){
+      const span = document.createElement('span');
+      span.textContent = obj.emoji;
+      span.style.animationDelay = (i*0.04)+'s';
+      grid.appendChild(span);
+    }
+    const choicesEl = document.getElementById('choices');
+    choicesEl.innerHTML = '';
+    const choiceNums = makeChoices(count, maxCount());
+    choiceNums.forEach(n=>{
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.textContent = mode === 'numeral' ? n : numberWords[n];
+      btn.addEventListener('click', ()=> handleAnswer(n, btn));
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(n, btn){
+    Twinkle.ensureAudio();
+    document.querySelectorAll('.choice').forEach(b=> b.disabled = true);
+    const correct = n === current.count;
+    if(correct){
+      btn.classList.add('correct');
+      Twinkle.playCorrect();
+      streak += 1; streakNumEl.textContent = streak;
+      Twinkle.addStars(1);
+      Twinkle.say(Twinkle.pick([`Yes! ${current.count} ${current.obj.plural}!`, "Great counting!", "You counted it right!", "Twinkle loves your counting!"]), 'happy');
+      if(streak === 10) Twinkle.awardBadge('counting-streak-10', 'Counting Star x10');
+    } else {
+      btn.classList.add('wrong');
+      const label = mode === 'numeral' ? current.count : numberWords[current.count];
+      const rightBtn = Array.from(document.querySelectorAll('.choice')).find(b=> b.textContent == label);
+      if(rightBtn) rightBtn.classList.add('correct');
+      Twinkle.playWrong();
+      streak = 0; streakNumEl.textContent = streak;
+      Twinkle.say(`Let's count again — there were ${current.count}!`, 'oops');
+    }
+    setTimeout(newQuestion, correct ? 1000 : 1600);
+  }
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      newQuestion();
+    });
+  });
+  document.querySelector('.tab').classList.add('active');
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{ Twinkle.ensureAudio(); newQuestion(); });
+
+  Twinkle.ensureOnboarded(()=>{ newQuestion(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Let's count things in the garden! Tap the right answer.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

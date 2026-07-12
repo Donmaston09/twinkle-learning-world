@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Word World — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+  .catNote{ color: var(--cream); text-align:center; font-size:13px; margin-bottom:10px; max-width:600px; text-shadow: 0 2px 0 rgba(74,59,92,.3); }
+  .cardsGrid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:12px; width:100%; max-width:720px; }
+  .wCard{
+    background: var(--cream); border-radius:18px; padding:14px 10px; text-align:center; cursor:pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,.1), 0 5px 10px rgba(0,0,0,.08); transition: transform .1s ease;
+  }
+  .wCard:active{ transform: translateY(2px); }
+  .wEmoji{ font-size:38px; }
+  .wWord{ font-weight:bold; color:var(--plum); margin-top:4px; font-size:15px; }
+  .wExample{ font-size:11px; color:var(--plum); opacity:.65; margin-top:2px; }
+
+  .quizCard{ background: var(--cream); border-radius:22px; padding:24px; text-align:center; width:100%; max-width:480px; box-shadow: 0 5px 0 rgba(0,0,0,.1); margin-bottom:14px; }
+  .quizEmoji{ font-size:56px; margin-bottom:8px; }
+  .quizQ{ font-size: clamp(15px, 3.6vw, 19px); font-weight:bold; color:var(--plum); margin-bottom:12px; }
+  .quizChoices{ display:grid; grid-template-columns: repeat(2,1fr); gap:10px; }
+  .quizChoices button{
+    font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:#fff; border:none;
+    border-radius:14px; padding:12px 8px; cursor:pointer; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+  }
+  .quizChoices button.correct{ background: var(--sun); }
+  .quizChoices button.wrong{ background:#ffb4b4; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>📚 Word World</h1>
+  <div class="subtitle">Animals, naming words, pronouns and action words!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Tap a card to hear the word!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab" data-mode="animals">🦁 Animals</button>
+    <button class="tab" data-mode="nouns">🏠 Naming Words</button>
+    <button class="tab" data-mode="pronouns">🙋 Pronouns</button>
+    <button class="tab" data-mode="verbs">🏃 Action Words</button>
+    <button class="tab" data-mode="quiz">🏁 Quiz</button>
+  </div>
+  <div class="catNote" id="catNote"></div>
+
+  <div class="cardsGrid" id="cardsGrid"></div>
+
+  <div class="quizCard" id="quizCard" style="display:none;">
+    <div class="quizEmoji" id="quizEmoji"></div>
+    <div class="quizQ" id="quizQ">What is this called?</div>
+    <div class="quizChoices" id="quizChoices"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Tap a card to hear it out loud!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('word-world');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=>{ Twinkle.setAge(ageSelect.value); render(); });
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const categories = {
+    animals: {
+      note: 'Tap an animal to hear its name!',
+      items: [
+        {emoji:'🦁', word:'Lion'}, {emoji:'🐘', word:'Elephant'}, {emoji:'🦒', word:'Giraffe'},
+        {emoji:'🐬', word:'Dolphin'}, {emoji:'🐧', word:'Penguin'}, {emoji:'🦘', word:'Kangaroo'},
+        {emoji:'🦉', word:'Owl'}, {emoji:'🦓', word:'Zebra'}, {emoji:'🐙', word:'Octopus'}, {emoji:'🦋', word:'Butterfly'}
+      ]
+    },
+    nouns: {
+      note: 'Nouns are naming words — for people, places, and things!',
+      items: [
+        {emoji:'👦', word:'Boy'}, {emoji:'👧', word:'Girl'}, {emoji:'🏠', word:'House'},
+        {emoji:'⚽', word:'Ball'}, {emoji:'📖', word:'Book'}, {emoji:'🚗', word:'Car'},
+        {emoji:'🌳', word:'Tree'}, {emoji:'🪑', word:'Chair'}, {emoji:'🏫', word:'School'}, {emoji:'💧', word:'Water'}
+      ]
+    },
+    pronouns: {
+      note: 'Pronouns are words we use instead of a name!',
+      items: [
+        {emoji:'🧍', word:'I', example:'I am happy.'},
+        {emoji:'👉', word:'You', example:'You are kind.'},
+        {emoji:'👦', word:'He', example:'He is running.'},
+        {emoji:'👧', word:'She', example:'She is singing.'},
+        {emoji:'📦', word:'It', example:'It is a box.'},
+        {emoji:'👨‍👩‍👧', word:'We', example:'We are a team.'},
+        {emoji:'👥', word:'They', example:'They are playing.'},
+        {emoji:'🫵', word:'Me', example:'Give it to me.'},
+        {emoji:'🙋‍♂️', word:'Him', example:'I saw him.'},
+        {emoji:'🙋‍♀️', word:'Her', example:'I saw her.'}
+      ]
+    },
+    verbs: {
+      note: 'Verbs are action words — things we do!',
+      items: [
+        {emoji:'🏃', word:'Run', example:'I run fast.'}, {emoji:'🤸', word:'Jump', example:'I jump high.'},
+        {emoji:'🍽️', word:'Eat', example:'I eat lunch.'}, {emoji:'😴', word:'Sleep', example:'I sleep at night.'},
+        {emoji:'🏊', word:'Swim', example:'I swim in the pool.'}, {emoji:'🎤', word:'Sing', example:'I sing a song.'},
+        {emoji:'✍️', word:'Write', example:'I write a story.'}, {emoji:'😂', word:'Laugh', example:'I laugh a lot.'},
+        {emoji:'💃', word:'Dance', example:'I dance with joy.'}, {emoji:'🧗', word:'Climb', example:'I climb the hill.'}
+      ]
+    }
+  };
+
+  function countLimit(){
+    const band = Twinkle.getAge();
+    return band === 'small' ? 6 : (band === 'medium' ? 8 : 10);
+  }
+  function itemsFor(key){
+    return categories[key].items.slice(0, countLimit());
+  }
+
+  let mode = 'animals';
+  const cardsGrid = document.getElementById('cardsGrid');
+  const quizCard = document.getElementById('quizCard');
+  const catNote = document.getElementById('catNote');
+
+  function render(){
+    if(mode === 'quiz'){
+      cardsGrid.style.display = 'none';
+      catNote.textContent = '';
+      quizCard.style.display = '';
+      newQuizQuestion();
+      return;
+    }
+    quizCard.style.display = 'none';
+    cardsGrid.style.display = '';
+    const cat = categories[mode];
+    catNote.textContent = cat.note;
+    cardsGrid.innerHTML = '';
+    itemsFor(mode).forEach(item=>{
+      const card = document.createElement('div');
+      card.className = 'wCard';
+      card.innerHTML = `<div class="wEmoji">${item.emoji}</div><div class="wWord">${item.word}</div>${item.example ? `<div class="wExample">${item.example}</div>` : ''}`;
+      card.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        Twinkle.speak(item.example ? `${item.word}. ${item.example}` : item.word);
+        Twinkle.playFlip();
+        Twinkle.addStars(1);
+      });
+      cardsGrid.appendChild(card);
+    });
+  }
+
+  function newQuizQuestion(){
+    const catKeys = ['animals','nouns','pronouns','verbs'];
+    const key = Twinkle.pick(catKeys);
+    const pool = itemsFor(key);
+    const answer = Twinkle.pick(pool);
+    const others = Twinkle.shuffle(pool.filter(p=>p.word!==answer.word)).slice(0,3);
+    const choices = Twinkle.shuffle([answer, ...others]);
+    document.getElementById('quizEmoji').textContent = answer.emoji;
+    document.getElementById('quizQ').textContent = 'What is this called?';
+    const choicesEl = document.getElementById('quizChoices');
+    choicesEl.innerHTML = '';
+    choices.forEach(ch=>{
+      const btn = document.createElement('button');
+      btn.textContent = ch.word;
+      btn.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        document.querySelectorAll('#quizChoices button').forEach(b=>b.disabled=true);
+        const isCorrect = ch.word === answer.word;
+        if(isCorrect){
+          btn.classList.add('correct'); Twinkle.playCorrect(); Twinkle.addStars(2);
+          Twinkle.say(Twinkle.pick(["Yes! Great word knowledge!","Correct! You're a word wizard!","Nice job!"]), 'happy');
+          Twinkle.awardBadge('word-world-quiz', 'Word World Explorer');
+        } else {
+          btn.classList.add('wrong'); Twinkle.playWrong();
+          const rightBtn = Array.from(document.querySelectorAll('#quizChoices button')).find(b=> b.textContent === answer.word);
+          if(rightBtn) rightBtn.classList.add('correct');
+          Twinkle.say(`It was "${answer.word}". Let's try another!`, 'oops');
+        }
+        setTimeout(newQuizQuestion, 1500);
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      render();
+    });
+  });
+  document.querySelector('.tab').classList.add('active');
+
+  Twinkle.ensureOnboarded(()=>{ render(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Tap a card to hear the word! Let's explore Word World.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

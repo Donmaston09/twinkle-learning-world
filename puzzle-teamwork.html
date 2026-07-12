@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Puzzle & Teamwork — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+
+  /* sliding puzzle */
+  #puzzleWrap{ display:flex; flex-direction:column; align-items:center; }
+  #puzzleGrid{
+    display:grid; gap:4px; width: min(88vw, 340px); aspect-ratio:1/1; background: var(--grass-deep);
+    border-radius:16px; padding:6px; box-shadow: 0 5px 0 rgba(0,0,0,.15);
+  }
+  .tilePiece{
+    background: var(--cream); border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size: clamp(22px, 7vw, 34px); font-weight:bold; color:var(--plum); cursor:pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.12);
+  }
+  .tilePiece.empty{ background:transparent; box-shadow:none; cursor:default; }
+  .puzzleMeta{ display:flex; gap:14px; margin: 10px 0; }
+
+  /* teamwork */
+  .teamCard{ background: var(--cream); border-radius:22px; padding:22px; text-align:center; width:100%; max-width:520px; box-shadow: 0 5px 0 rgba(0,0,0,.1); margin-bottom:14px; }
+  .teamScenario{ font-size: clamp(15px, 3.6vw, 18px); color:var(--plum); font-weight:bold; margin-bottom:14px; line-height:1.4; }
+  .teamChoices{ display:flex; flex-direction:column; gap:10px; }
+  .teamChoices button{
+    font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:#fff; border:none;
+    border-radius:16px; padding:12px 14px; cursor:pointer; box-shadow: 0 3px 0 rgba(0,0,0,.1); text-align:left;
+  }
+  .teamChoices button.good{ background: var(--sun); }
+  .teamChoices button.okay{ background:#FFE0A3; }
+  .playerBadge{ display:inline-block; background:var(--berry); color:#fff; border-radius:14px; padding:4px 12px; font-size:13px; font-weight:bold; margin-bottom:10px;}
+  .teamTip{ font-size:13px; color:var(--plum); opacity:.8; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🧩 Puzzle &amp; Teamwork</h1>
+  <div class="subtitle">Solve puzzles and practice being a great teammate!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill">👣 Moves <span id="moveCount">0</span></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Let's solve puzzles and be great teammates!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-mode="puzzle">🧩 Sliding Puzzle</button>
+    <button class="tab" data-mode="team">🤝 Teamwork Challenge</button>
+  </div>
+
+  <div id="puzzleWrap">
+    <div class="puzzleMeta">
+      <div class="pill">🖼️ <span id="puzzleTheme"></span></div>
+    </div>
+    <div id="puzzleGrid"></div>
+  </div>
+
+  <div class="teamCard" id="teamCard" style="display:none;">
+    <div class="playerBadge" id="playerBadge">Player 1's turn</div>
+    <div class="teamScenario" id="teamScenario"></div>
+    <div class="teamChoices" id="teamChoices"></div>
+    <div class="teamTip" id="teamTip"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="newPuzzleBtn">🔄 New Puzzle</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Tap a tile next to the empty space to slide it!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('puzzle-teamwork');
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  let mode = 'puzzle';
+  const newPuzzleBtn = document.getElementById('newPuzzleBtn');
+
+  // ---------- Sliding puzzle ----------
+  const puzzleThemes = [
+    {name:'Zoo Friends', tiles:['🦁','🐵','🐘','🦒','🐧','🐢','🐼','🦓']},
+    {name:'Yummy Fruits', tiles:['🍎','🍌','🍇','🍓','🍍','🍑','🍉','🥝']},
+    {name:'Sky &amp; Space', tiles:['🚀','🌙','⭐','☀️','🪐','🌈','☁️','🛰️']}
+  ];
+  function sizeForAge(){
+    const band = Twinkle.getAge();
+    return band === 'small' ? 2 : (band === 'medium' ? 3 : 4);
+  }
+  let gridSize = 3, tiles = [], emptyIndex = 0, moves = 0, solvedOrder = [];
+
+  function newPuzzle(){
+    gridSize = sizeForAge();
+    const theme = Twinkle.pick(puzzleThemes);
+    document.getElementById('puzzleTheme').textContent = theme.name.replace('&amp;','&');
+    const n = gridSize*gridSize;
+    const symbols = theme.tiles.slice(0, n-1);
+    solvedOrder = symbols.concat([null]);
+    let arr = solvedOrder.slice();
+    // Shuffle by making random valid slide moves, so the puzzle is always solvable
+    let empty = arr.length - 1;
+    for(let s=0; s<gridSize*gridSize*20; s++){
+      const row = Math.floor(empty/gridSize), col = empty%gridSize;
+      const neighbors = [];
+      if(row>0) neighbors.push(empty-gridSize);
+      if(row<gridSize-1) neighbors.push(empty+gridSize);
+      if(col>0) neighbors.push(empty-1);
+      if(col<gridSize-1) neighbors.push(empty+1);
+      const pickIdx = neighbors[Math.floor(Math.random()*neighbors.length)];
+      [arr[empty], arr[pickIdx]] = [arr[pickIdx], arr[empty]];
+      empty = pickIdx;
+    }
+    tiles = arr;
+    emptyIndex = empty;
+    moves = 0;
+    document.getElementById('moveCount').textContent = moves;
+    document.getElementById('puzzleGrid').style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+    renderPuzzle();
+  }
+  function renderPuzzle(){
+    const grid = document.getElementById('puzzleGrid');
+    grid.innerHTML = '';
+    tiles.forEach((t, i)=>{
+      const el = document.createElement('div');
+      el.className = 'tilePiece' + (t===null ? ' empty' : '');
+      el.textContent = t || '';
+      el.addEventListener('click', ()=> tryMove(i));
+      grid.appendChild(el);
+    });
+  }
+  function tryMove(i){
+    Twinkle.ensureAudio();
+    const row = Math.floor(i/gridSize), col = i%gridSize;
+    const erow = Math.floor(emptyIndex/gridSize), ecol = emptyIndex%gridSize;
+    const adjacent = (Math.abs(row-erow)+Math.abs(col-ecol)) === 1;
+    if(!adjacent) return;
+    [tiles[i], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[i]];
+    emptyIndex = i;
+    moves += 1;
+    document.getElementById('moveCount').textContent = moves;
+    Twinkle.playFlip();
+    renderPuzzle();
+    checkSolved();
+  }
+  function checkSolved(){
+    // solved if all non-null tiles are in ascending original order (we stored solvedOrder at generation)
+    for(let i=0;i<tiles.length-1;i++){
+      if(tiles[i] !== solvedOrder[i]) return;
+    }
+    if(tiles[tiles.length-1] !== null) return;
+    Twinkle.burstConfetti(); Twinkle.playWin();
+    Twinkle.addStars(Math.max(3, gridSize*2));
+    Twinkle.say(Twinkle.pick(["You solved it! Amazing!","Puzzle master!","Twinkle is so proud of you!"]), 'happy');
+    if(gridSize >= 4) Twinkle.awardBadge('puzzle-4x4', 'Puzzle Pro');
+  }
+
+  // ---------- Teamwork challenge ----------
+  const scenarios = [
+    { text:"Your teammate drops their blocks and looks upset. What do you do?",
+      choices:[
+        {label:"Help them pick the blocks up together.", quality:'good', tip:"Helping a teammate when things go wrong builds trust and kindness."},
+        {label:"Laugh and keep playing with your own blocks.", quality:'bad', tip:"A good teammate notices when someone needs help, even if it's not their fault."},
+        {label:"Tell them to hurry up and clean it themselves.", quality:'okay', tip:"It's kinder to help than to just tell someone to fix it alone."}
+      ]},
+    { text:"You and a friend both want to go first in a game. What's the best choice?",
+      choices:[
+        {label:"Flip a coin or take turns so it's fair.", quality:'good', tip:"Taking turns fairly keeps games fun for everyone."},
+        {label:"Insist you go first because it's your idea.", quality:'bad', tip:"Good teammates share chances, even for things they thought of."},
+        {label:"Let your friend go first without asking why.", quality:'okay', tip:"That's kind, but talking it out together is even better."}
+      ]},
+    { text:"Your team is building a fort, but everyone has a different idea. What helps most?",
+      choices:[
+        {label:"Listen to each idea, then vote or combine the best parts.", quality:'good', tip:"Listening to everyone before deciding makes the whole team feel heard."},
+        {label:"Build your own idea and ignore the others.", quality:'bad', tip:"Working together means everyone's ideas matter, not just one person's."},
+        {label:"Let the loudest person decide.", quality:'okay', tip:"The best idea isn't always the loudest one — everyone deserves a turn to speak."}
+      ]},
+    { text:"A teammate makes a mistake during a group project. What should you say?",
+      choices:[
+        {label:"\"That's okay! Let's fix it together.\"", quality:'good', tip:"Mistakes are part of learning — support helps everyone try again."},
+        {label:"\"You always mess things up.\"", quality:'bad', tip:"Unkind words hurt feelings and make teamwork harder."},
+        {label:"Stay quiet and fix it yourself without saying anything.", quality:'okay', tip:"It's kind to fix things, but saying something supportive helps your teammate feel better too."}
+      ]},
+    { text:"Your friend finishes their task early. You still have a lot left to do. What now?",
+      choices:[
+        {label:"Ask them to help you finish yours.", quality:'good', tip:"Asking for help — and offering it — is what makes a team stronger than one person."},
+        {label:"Feel embarrassed and don't say anything.", quality:'bad', tip:"It's okay to ask for help! Great teams support each other."},
+        {label:"Rush and skip steps so you finish fast.", quality:'okay', tip:"Asking a teammate for help is better than rushing and making mistakes."}
+      ]},
+    { text:"Two teammates disagree loudly about which color to paint the poster. What helps?",
+      choices:[
+        {label:"Suggest they each explain why, then find a color they both like.", quality:'good', tip:"Calm listening turns an argument into a solution everyone can accept."},
+        {label:"Walk away and let them argue.", quality:'bad', tip:"A good teammate helps solve problems instead of ignoring them."},
+        {label:"Pick a side and argue along with one of them.", quality:'okay', tip:"Helping both sides feel heard works better than taking sides."}
+      ]}
+  ];
+  let currentPlayer = 1;
+  let teamScore = {1:0, 2:0};
+
+  function newScenario(){
+    const s = Twinkle.pick(scenarios);
+    document.getElementById('playerBadge').textContent = `Player ${currentPlayer}'s turn`;
+    document.getElementById('teamScenario').textContent = s.text;
+    document.getElementById('teamTip').textContent = '';
+    const choicesEl = document.getElementById('teamChoices');
+    choicesEl.innerHTML = '';
+    Twinkle.shuffle(s.choices).forEach(c=>{
+      const btn = document.createElement('button');
+      btn.textContent = c.label;
+      btn.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        document.querySelectorAll('#teamChoices button').forEach(b=>b.disabled=true);
+        if(c.quality === 'good'){ btn.classList.add('good'); Twinkle.playCorrect(); teamScore[currentPlayer]+=2; Twinkle.addStars(2); Twinkle.say("Great teamwork choice!", 'happy'); }
+        else if(c.quality === 'okay'){ btn.classList.add('okay'); Twinkle.playFlip(); teamScore[currentPlayer]+=1; Twinkle.addStars(1); Twinkle.say("Not bad — there's an even kinder way!", 'happy'); }
+        else { Twinkle.playWrong(); Twinkle.say("Let's think about a kinder choice next time.", 'oops'); }
+        document.getElementById('teamTip').textContent = '💡 ' + c.tip;
+        setTimeout(()=>{
+          currentPlayer = currentPlayer === 1 ? 2 : 1;
+          newScenario();
+          if((teamScore[1]+teamScore[2]) >= 10) Twinkle.awardBadge('teamwork-star', 'Teamwork Star');
+        }, 2600);
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      document.getElementById('puzzleWrap').style.display = mode === 'puzzle' ? '' : 'none';
+      document.getElementById('teamCard').style.display = mode === 'team' ? '' : 'none';
+      newPuzzleBtn.style.display = mode === 'puzzle' ? '' : 'none';
+      if(mode === 'team') newScenario();
+    });
+  });
+
+  newPuzzleBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); newPuzzle(); });
+
+  Twinkle.ensureOnboarded(()=>{ newPuzzle(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Let's solve puzzles and be great teammates!");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

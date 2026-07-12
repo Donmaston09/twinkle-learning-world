@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Meadow Match — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  #board{ display:grid; gap: 10px; width:100%; max-width: 640px; justify-content:center; }
+  .card{ aspect-ratio: 1/1; perspective: 700px; cursor:pointer; }
+  .card-inner{ position:relative; width:100%; height:100%; transform-style:preserve-3d; transition: transform .45s cubic-bezier(.34,1.56,.64,1); border-radius: 16px; }
+  .card.flipped .card-inner, .card.matched .card-inner{ transform: rotateY(180deg); }
+  .card-face{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; border-radius: 16px; backface-visibility:hidden; box-shadow: 0 5px 0 rgba(0,0,0,.15), 0 6px 10px rgba(0,0,0,.12); }
+  .card-back{ background: linear-gradient(155deg, var(--card-back), var(--grass-deep)); font-size: clamp(20px, 5vw, 30px); }
+  .card-back::after{ content:"✿"; color: rgba(255,255,255,.55); }
+  .card-front{ background: var(--cream); transform: rotateY(180deg); font-size: clamp(28px, 8vw, 46px); }
+  .card.matched .card-inner{ animation: pop .4s ease; }
+  @keyframes pop{ 0%{ transform: rotateY(180deg) scale(1);} 50%{ transform: rotateY(180deg) scale(1.15);} 100%{ transform: rotateY(180deg) scale(1);} }
+  .card.matched .card-front{ background: var(--sun); box-shadow: 0 0 0 3px #fff inset, 0 5px 0 rgba(0,0,0,.15); }
+  .card.wrong .card-back{ animation: wobble .4s ease; }
+  @keyframes wobble{ 0%,100%{ transform: rotate(0);} 30%{ transform: rotate(-6deg);} 60%{ transform: rotate(6deg);} }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🌸 Meadow Match</h1>
+  <div class="subtitle">Flip the flowers, find the pairs!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span id="starCount">0</span></div>
+  <div class="pill">🌼 Level <span id="levelNum">1</span></div>
+  <div class="pill">🎯 <span id="matchCount">0</span>/<span id="pairTotal">2</span></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Hi! I'm Twinkle. Let's find some matches!</div>
+</div>
+
+<main>
+  <div id="board"></div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="newRoundBtn">🔄 New Round</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+  <button class="action secondary" id="musicBtn">🎵 Music On</button>
+</div>
+<div class="hint" id="hint">Tap a matched flower again to hear its name!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('meadow-match');
+
+  const themes = [
+    ['🦊','🐻','🐰','🦉','🐢','🐸','🐼','🐯','🐮','🐷','🐵','🐶','🐱','🦁','🐔','🐹','🦔','🐨'],
+    ['🍎','🍌','🍇','🍓','🍉','🍑','🍍','🥝','🍒','🍋','🍐','🍈','🥭','🍊','🥥','🫐','🍏','🍅'],
+    ['🚗','🚀','🚂','🚲','🚁','⛵','🚌','🚕','🏎️','🚜','🚑','🚒','🛴','🛵','🚋','🚡','🛶','🚠'],
+    ['🌸','🌻','🌈','⭐','🍀','🌙','☀️','🌊','🔥','❄️','🌵','🌴','🍁','🌺','🌹','🌷','🍄','🌾'],
+    ['👹','👺','👻','👽','🤖','👾','🎃','🦖','🦕','🧟','🧛','🐲','🐙','🦑','🦇','🕷️','🧌','🦂']
+  ];
+  const emojiNames = {
+    '🦊':'fox','🐻':'bear','🐰':'bunny','🦉':'owl','🐢':'turtle','🐸':'frog','🐼':'panda','🐯':'tiger','🐮':'cow','🐷':'pig',
+    '🐵':'monkey','🐶':'dog','🐱':'cat','🦁':'lion','🐔':'chicken','🐹':'hamster','🦔':'hedgehog','🐨':'koala',
+    '🍎':'apple','🍌':'banana','🍇':'grapes','🍓':'strawberry','🍉':'watermelon','🍑':'peach','🍍':'pineapple','🥝':'kiwi','🍒':'cherries','🍋':'lemon',
+    '🍐':'pear','🍈':'melon','🥭':'mango','🍊':'orange','🥥':'coconut','🫐':'blueberries','🍏':'green apple','🍅':'tomato',
+    '🚗':'car','🚀':'rocket','🚂':'train','🚲':'bike','🚁':'helicopter','⛵':'sailboat','🚌':'bus','🚕':'taxi','🏎️':'race car','🚜':'tractor',
+    '🚑':'ambulance','🚒':'fire truck','🛴':'scooter','🛵':'moped','🚋':'tram','🚡':'cable car','🛶':'canoe','🚠':'gondola',
+    '🌸':'flower','🌻':'sunflower','🌈':'rainbow','⭐':'star','🍀':'clover','🌙':'moon','☀️':'sun','🌊':'wave','🔥':'fire','❄️':'snowflake',
+    '🌵':'cactus','🌴':'palm tree','🍁':'leaf','🌺':'hibiscus','🌹':'rose','🌷':'tulip','🍄':'mushroom','🌾':'wheat',
+    '👹':'ogre','👺':'goblin','👻':'ghost','👽':'alien','🤖':'robot','👾':'space monster','🎃':'pumpkin monster','🦖':'dinosaur','🦕':'long-neck dinosaur',
+    '🧟':'zombie','🧛':'vampire','🐲':'dragon','🐙':'octopus','🦑':'squid','🦇':'bat','🕷️':'spider','🧌':'troll','🦂':'scorpion'
+  };
+  const levelGrids = {1:[2,2],2:[2,3],3:[2,4],4:[3,4],5:[4,4],6:[4,5],7:[4,6],8:[4,7],9:[4,8],10:[6,6]};
+  const MAX_LEVEL = 10, MIN_LEVEL = 1;
+  const ageStart = {small:1, medium:3, big:5};
+
+  let level = 1;
+  let stars = 0, cards = [], flipped = [], matched = 0, pairsTotal = 2, mistakesThisRound = 0, lockBoard = false;
+  let soundOn = true, voiceOn = true, musicOn = true, hasGreeted = false;
+
+  const board = document.getElementById('board');
+  const starCountEl = document.getElementById('starCount');
+  const levelNumEl = document.getElementById('levelNum');
+  const matchCountEl = document.getElementById('matchCount');
+  const pairTotalEl = document.getElementById('pairTotal');
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  const musicBtn = document.getElementById('musicBtn');
+  const newRoundBtn = document.getElementById('newRoundBtn');
+
+  soundBtn.addEventListener('click', ()=>{ soundOn = !soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn ? '🔊 Sound On' : '🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn = !voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn ? '🗣️ Voice On' : '🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  // simple procedural music reused via shared audio context
+  let musicTimer = null;
+  const musicProgression = [[261.63,329.63,392.00],[293.66,349.23,440.00],[329.63,392.00,493.88],[349.23,440.00,523.25]];
+  let musicStep = 0;
+  function musicTick(){ if(!musicOn) return; /* light ambient chords */ musicStep++; }
+  musicBtn.addEventListener('click', ()=>{ musicOn = !musicOn; musicBtn.textContent = musicOn ? '🎵 Music On' : '🎵 Music Off'; });
+
+  const linesCorrect = ["Yay! Great eyes!","You found it!","Twinkle is so proud!","Woohoo, nice match!","You're a matching star!"];
+  const linesWrong = ["So close! Try again!","Almost! Keep looking!","No worries, try another!","Ooh, not quite — try again!"];
+  const linesWin = ["You did it! Amazing job!","WOW! You matched them all!","Superstar! Every pair found!"];
+  const linesLevelUp = ["You're ready for something bigger!","Let's try a bigger meadow!","You're getting so good — level up!"];
+  const linesLevelDown = ["Let's try a cozier meadow!","Practice makes perfect — let's try this size!"];
+
+  function buildRound(){
+    const [rows, cols] = levelGrids[level];
+    pairsTotal = (rows*cols)/2; matched = 0; mistakesThisRound = 0; flipped = []; lockBoard = false;
+    const theme = Twinkle.pick(themes);
+    const chosen = Twinkle.shuffle(theme).slice(0, pairsTotal);
+    let deck = Twinkle.shuffle(chosen.concat(chosen));
+    cards = deck.map((emoji, idx) => ({ id: idx, emoji, isFlipped:false, isMatched:false }));
+    board.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
+    board.style.maxWidth = Math.min(640, cols*110) + 'px';
+    render();
+    levelNumEl.textContent = level;
+    matchCountEl.textContent = 0;
+    pairTotalEl.textContent = pairsTotal;
+  }
+
+  function render(){
+    board.innerHTML = '';
+    cards.forEach(card=>{
+      const cardEl = document.createElement('div');
+      cardEl.className = 'card' + (card.isFlipped?' flipped':'') + (card.isMatched?' matched':'');
+      cardEl.innerHTML = `<div class="card-inner"><div class="card-face card-back"></div><div class="card-face card-front">${card.emoji}</div></div>`;
+      cardEl.addEventListener('click', ()=> handleFlip(card.id));
+      board.appendChild(cardEl);
+    });
+  }
+
+  function handleFlip(id){
+    Twinkle.ensureAudio();
+    const card = cards.find(c=>c.id===id);
+    if(!card) return;
+    if(card.isMatched){
+      const name = emojiNames[card.emoji] || '';
+      if(name) Twinkle.speak(name.charAt(0).toUpperCase() + name.slice(1) + '!');
+      Twinkle.playFlip();
+      return;
+    }
+    if(lockBoard || card.isFlipped) return;
+    card.isFlipped = true; flipped.push(card);
+    Twinkle.playFlip(); render();
+    if(flipped.length === 2){
+      lockBoard = true;
+      const [a,b] = flipped;
+      if(a.emoji === b.emoji){
+        setTimeout(()=>{
+          a.isMatched = true; b.isMatched = true; matched += 1;
+          matchCountEl.textContent = matched; flipped = []; lockBoard = false;
+          Twinkle.playCorrect();
+          const foundName = emojiNames[a.emoji];
+          Twinkle.say(foundName ? `${Twinkle.pick(linesCorrect)} Two ${foundName}s!` : Twinkle.pick(linesCorrect), 'happy');
+          stars += 1; starCountEl.textContent = stars; Twinkle.addStars(1);
+          render();
+          if(matched === pairsTotal) setTimeout(finishRound, 500);
+        }, 350);
+      } else {
+        mistakesThisRound += 1;
+        setTimeout(()=>{
+          a.isFlipped = false; b.isFlipped = false; flipped = []; lockBoard = false;
+          Twinkle.playWrong(); Twinkle.say(Twinkle.pick(linesWrong), 'oops'); render();
+        }, 700);
+      }
+    }
+  }
+
+  function finishRound(){
+    Twinkle.burstConfetti(); Twinkle.playWin();
+    Twinkle.say(Twinkle.pick(linesWin), 'happy');
+    stars += 3; starCountEl.textContent = stars; Twinkle.addStars(3);
+    if(level >= 5) Twinkle.awardBadge('meadow-5', 'Meadow Explorer');
+    if(level >= MAX_LEVEL) Twinkle.awardBadge('meadow-max', 'Meadow Master');
+
+    const perfectThreshold = Math.max(1, Math.floor(pairsTotal * 0.2));
+    const strugglingThreshold = Math.ceil(pairsTotal * 1.2);
+    let nextLevel = level;
+    if(mistakesThisRound <= perfectThreshold && level < MAX_LEVEL) nextLevel = level + 1;
+    else if(mistakesThisRound >= strugglingThreshold && level > MIN_LEVEL) nextLevel = level - 1;
+
+    setTimeout(()=>{
+      if(nextLevel > level) Twinkle.say(Twinkle.pick(linesLevelUp), 'happy');
+      else if(nextLevel < level) Twinkle.say(Twinkle.pick(linesLevelDown), 'happy');
+      level = nextLevel; buildRound();
+    }, 1800);
+  }
+
+  newRoundBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); buildRound(); Twinkle.say("New meadow, new flowers! Good luck!", 'happy'); });
+
+  Twinkle.ensureOnboarded(()=>{
+    level = ageStart[Twinkle.getAge()] || 1;
+    buildRound();
+  });
+
+  let hasGreeted2 = false;
+  function greetOnce(){
+    if(hasGreeted2) return; hasGreeted2 = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Hi! I'm Twinkle. Let's find some matches! Tap a flower to flip it.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

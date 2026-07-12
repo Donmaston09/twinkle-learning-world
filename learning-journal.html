@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>My Learning Journal — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+
+  .journalCard{ background: var(--cream); border-radius:22px; padding:22px; width:100%; max-width:560px; box-shadow: 0 5px 0 rgba(0,0,0,.1); margin-bottom:16px; }
+  .promptText{ font-size: clamp(17px, 4vw, 21px); font-weight:bold; color:var(--plum); text-align:center; margin-bottom:14px; }
+  .micRow{ display:flex; justify-content:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .micBtn{
+    font-family:inherit; font-weight:bold; font-size:15px; color:#fff; background: var(--berry);
+    border:none; border-radius:24px; padding:12px 22px; cursor:pointer; box-shadow: 0 4px 0 #c94d78;
+  }
+  .micBtn.listening{ background:#E8546F; animation: pulseMic 1s infinite; }
+  @keyframes pulseMic{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.06);} }
+  textarea{
+    width:100%; min-height:90px; border-radius:14px; border:2px solid rgba(74,59,92,.15); padding:12px;
+    font-family:inherit; font-size:15px; color:var(--plum); resize:vertical;
+  }
+  .journalBtnRow{ display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .micNote{ font-size:11px; color:var(--plum); opacity:.65; text-align:center; margin-top:8px; line-height:1.5; }
+
+  .entryCard{ background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:8px; box-shadow: 0 2px 0 rgba(0,0,0,.06); }
+  .entryMeta{ font-size:11px; color:var(--plum); opacity:.6; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .entryQ{ font-size:13px; color:var(--plum); font-weight:bold; }
+  .entryText{ font-size:14px; color:var(--plum); margin-top:4px; line-height:1.4; }
+  .entrySay{ border:none; background: var(--sky-deep); color:#fff; border-radius:12px; padding:5px 10px; font-size:12px; cursor:pointer; }
+
+  .guideCard{ background: var(--cream); border-radius:20px; padding:18px; margin-bottom:10px; box-shadow: 0 4px 0 rgba(0,0,0,.1); width:100%; max-width:560px; }
+  .guideTip{ display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid rgba(74,59,92,.1); }
+  .guideTip:last-child{ border-bottom:none; }
+  .guideIcon{ font-size:22px; }
+  .guideText{ font-size:14px; color:var(--plum); line-height:1.4; }
+  .clearBtn{ font-family:inherit; font-size:12px; color:var(--plum); background:transparent; border:1px solid rgba(74,59,92,.3); border-radius:14px; padding:6px 12px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🎙️ My Learning Journal</h1>
+  <div class="subtitle">Tell Twinkle about your day!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill">📓 <span id="entryCount">0</span> entries</div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">I'd love to hear about your day!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-mode="journal">🎙️ Talk to Twinkle</button>
+    <button class="tab" data-mode="entries">📖 My Entries</button>
+    <button class="tab" data-mode="guide">🧭 My Learning Guide</button>
+  </div>
+
+  <!-- Journal entry view -->
+  <div class="journalCard" id="journalView">
+    <div class="promptText" id="promptText">How was your day today?</div>
+    <div class="micRow">
+      <button class="micBtn" id="micBtn">🎤 Talk to Twinkle</button>
+    </div>
+    <textarea id="entryText" placeholder="You can talk using the microphone, or type your answer here..."></textarea>
+    <div class="journalBtnRow">
+      <button class="action leaf" id="saveBtn">💾 Save My Entry</button>
+      <button class="action secondary" id="newPromptBtn">🔄 New Question</button>
+    </div>
+    <div class="micNote">🔒 Your words are saved only on this device. If you use the microphone, your browser turns speech into text — only the text is kept, never a sound recording. A grown-up can review or clear entries anytime from "My Entries".</div>
+  </div>
+
+  <!-- Entries list view -->
+  <div class="journalCard" id="entriesView" style="display:none;">
+    <div class="promptText" style="text-align:left; font-size:16px;">📖 My Journal Entries</div>
+    <div id="entriesList"></div>
+    <div class="journalBtnRow"><button class="clearBtn" id="clearJournalBtn">🗑️ Clear all my entries</button></div>
+  </div>
+
+  <!-- Guide view -->
+  <div id="guideView" style="display:none; width:100%; display:flex; flex-direction:column; align-items:center;">
+    <div class="guideCard" id="guideCard"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Twinkle keeps this journal just between you two!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('learning-journal');
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const prompts = [
+    "How was your day today?",
+    "What made you smile today?",
+    "Did you learn something new today?",
+    "Who did you play with today?",
+    "What was tricky today, and how did you handle it?",
+    "What's something you're proud of today?",
+    "If today was an animal, what animal would it be? Why?",
+    "What's one thing you want to do tomorrow?"
+  ];
+  let currentPrompt = Twinkle.pick(prompts);
+  document.getElementById('promptText').textContent = currentPrompt;
+
+  document.getElementById('newPromptBtn').addEventListener('click', ()=>{
+    Twinkle.ensureAudio();
+    currentPrompt = Twinkle.pick(prompts);
+    document.getElementById('promptText').textContent = currentPrompt;
+    Twinkle.say(currentPrompt, 'happy');
+  });
+
+  // ---------- Speech recognition (mic -> text only) ----------
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = document.getElementById('micBtn');
+  const entryText = document.getElementById('entryText');
+  let recognition = null, listening = false;
+
+  if(SpeechRecognitionAPI){
+    recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    let baseText = '';
+    recognition.onstart = ()=>{ listening = true; micBtn.classList.add('listening'); micBtn.textContent = '⏹️ Stop Talking'; baseText = entryText.value ? entryText.value + ' ' : ''; };
+    recognition.onerror = ()=>{ listening = false; micBtn.classList.remove('listening'); micBtn.textContent = '🎤 Talk to Twinkle'; };
+    recognition.onend = ()=>{ listening = false; micBtn.classList.remove('listening'); micBtn.textContent = '🎤 Talk to Twinkle'; };
+    recognition.onresult = (event)=>{
+      let interim = '', final = '';
+      for(let i=event.resultIndex; i<event.results.length; i++){
+        const t = event.results[i][0].transcript;
+        if(event.results[i].isFinal) final += t; else interim += t;
+      }
+      if(final) baseText += final;
+      entryText.value = (baseText + interim).trim();
+    };
+    micBtn.addEventListener('click', ()=>{
+      Twinkle.ensureAudio();
+      if(listening){ recognition.stop(); return; }
+      try{ recognition.start(); }
+      catch(e){ /* already started */ }
+    });
+  } else {
+    micBtn.textContent = '🎤 Not available — please type below';
+    micBtn.disabled = true;
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', ()=>{
+    Twinkle.ensureAudio();
+    const text = entryText.value.trim();
+    if(!text){
+      Twinkle.say("Try telling me something first — talk or type your answer!", 'oops');
+      return;
+    }
+    Twinkle.addJournalEntry({ date: new Date().toISOString(), question: currentPrompt, text });
+    entryText.value = '';
+    Twinkle.burstConfetti(); Twinkle.playWin(); Twinkle.addStars(3);
+    Twinkle.say(Twinkle.pick(["Thank you for sharing with me!","I loved hearing about that!","You're a wonderful storyteller!"]), 'happy');
+    const entries = Twinkle.getJournalEntries();
+    if(entries.length >= 5) Twinkle.awardBadge('journal-5', 'Journal Keeper');
+    if(entries.length >= 20) Twinkle.awardBadge('journal-20', 'Storyteller Star');
+    document.getElementById('entryCount').textContent = entries.length;
+    currentPrompt = Twinkle.pick(prompts);
+    document.getElementById('promptText').textContent = currentPrompt;
+  });
+
+  // ---------- Entries list ----------
+  function renderEntries(){
+    const list = document.getElementById('entriesList');
+    const entries = Twinkle.getJournalEntries().slice().reverse();
+    document.getElementById('entryCount').textContent = Twinkle.getJournalEntries().length;
+    if(!entries.length){
+      list.innerHTML = '<div style="text-align:center; color:var(--plum); opacity:.6; font-size:13px;">No entries yet — talk to Twinkle to start your journal!</div>';
+      return;
+    }
+    list.innerHTML = '';
+    entries.slice(0, 25).forEach(e=>{
+      const d = new Date(e.date);
+      const card = document.createElement('div');
+      card.className = 'entryCard';
+      card.innerHTML = `
+        <div class="entryMeta"><span>${d.toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'})}</span><button class="entrySay">🔊</button></div>
+        <div class="entryQ">${e.question}</div>
+        <div class="entryText">${e.text}</div>`;
+      card.querySelector('.entrySay').addEventListener('click', ()=>{ Twinkle.ensureAudio(); Twinkle.speak(e.text); });
+      list.appendChild(card);
+    });
+  }
+  document.getElementById('clearJournalBtn').addEventListener('click', ()=>{
+    if(confirm('Clear all journal entries? This cannot be undone.')){
+      localStorage.removeItem('twinkle_journal_entries');
+      renderEntries();
+      renderGuide();
+      Twinkle.say("Okay, your journal is fresh and empty now!", 'happy');
+    }
+  });
+
+  // ---------- Learning guide (rule-based, all local) ----------
+  const STOPWORDS = new Set(['the','a','an','and','or','but','is','was','were','are','i','it','to','of','in','on','at','for','with','my','me','we','you','he','she','they','them','be','been','so','that','this','today','then','went','did','do','have','has','had','very','really','just','got','get']);
+  function renderGuide(){
+    const card = document.getElementById('guideCard');
+    const entries = Twinkle.getJournalEntries();
+    const starsByGame = Twinkle.getStarsByGame();
+    const tips = [];
+
+    if(entries.length === 0){
+      tips.push({icon:'🌱', text:"Talk to Twinkle a few times and your personal learning guide will grow right here!"});
+    } else {
+      const totalWords = entries.reduce((sum,e)=> sum + e.text.split(/\s+/).filter(Boolean).length, 0);
+      const avgWords = Math.round(totalWords / entries.length);
+      tips.push({icon:'📓', text:`You've written ${entries.length} journal ${entries.length===1?'entry':'entries'}, averaging about ${avgWords} words each. Keep telling Twinkle about your day!`});
+
+      const wordFreq = {};
+      entries.forEach(e=>{
+        e.text.toLowerCase().replace(/[^a-z\s']/g,'').split(/\s+/).forEach(w=>{
+          if(w.length > 2 && !STOPWORDS.has(w)) wordFreq[w] = (wordFreq[w]||0)+1;
+        });
+      });
+      const favoriteWords = Object.entries(wordFreq).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+      if(favoriteWords.length){
+        tips.push({icon:'💬', text:`Words you love using: ${favoriteWords.join(', ')}. Great vocabulary!`});
+      }
+
+      const last = entries[entries.length-1];
+      const lastDate = new Date(last.date);
+      const daysSince = Math.floor((Date.now()-lastDate.getTime())/86400000);
+      if(daysSince === 0) tips.push({icon:'☀️', text:"You've journaled today — nice and consistent!"});
+      else if(daysSince <= 3) tips.push({icon:'🗓️', text:`Your last entry was ${daysSince} day${daysSince===1?'':'s'} ago. Try to check in with Twinkle again soon!`});
+    }
+
+    const gameNames = {
+      'meadow-match':'Meadow Match', 'math-meadow':'Math Meadow', 'counting-garden':'Counting Garden',
+      'spelling-garden':'Spelling Garden', 'word-world':'Word World', 'world-atlas':'World Atlas Explorer',
+      'science-discoveries':'Science Discoveries', 'puzzle-teamwork':'Puzzle & Teamwork'
+    };
+    const gameEntries = Object.entries(starsByGame).filter(([k])=> gameNames[k]);
+    if(gameEntries.length){
+      gameEntries.sort((a,b)=> b[1]-a[1]);
+      const top = gameEntries[0];
+      tips.push({icon:'🏆', text:`Your shining star is ${gameNames[top[0]]} with ${top[1]} stars earned there. Amazing work!`});
+      if(gameEntries.length > 1){
+        const low = gameEntries[gameEntries.length-1];
+        if(low[1] < top[1]){
+          tips.push({icon:'🌟', text:`How about exploring ${gameNames[low[0]]} a bit more next time? There are new things to discover there!`});
+        }
+      }
+      const untried = Object.keys(gameNames).filter(k => !starsByGame[k]);
+      if(untried.length){
+        tips.push({icon:'🗺️', text:`You haven't tried ${gameNames[untried[0]]} yet — Twinkle thinks you'd love it!`});
+      }
+    } else {
+      tips.push({icon:'🎮', text:"Play a few games around Twinkle's Learning World, and your guide will suggest what to try next!"});
+    }
+
+    card.innerHTML = tips.map(t => `<div class="guideTip"><div class="guideIcon">${t.icon}</div><div class="guideText">${t.text}</div></div>`).join('');
+  }
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      document.getElementById('journalView').style.display = mode === 'journal' ? '' : 'none';
+      document.getElementById('entriesView').style.display = mode === 'entries' ? '' : 'none';
+      document.getElementById('guideView').style.display = mode === 'guide' ? 'flex' : 'none';
+      if(mode === 'entries') renderEntries();
+      if(mode === 'guide') renderGuide();
+    });
+  });
+
+  function initPage(){
+    document.getElementById('entryCount').textContent = Twinkle.getJournalEntries().length;
+    Twinkle.say("I'd love to hear about your day! Talk or type below.", 'happy');
+  }
+  Twinkle.ensureOnboarded(initPage);
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("I'd love to hear about your day! You can talk to me or type your answer.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

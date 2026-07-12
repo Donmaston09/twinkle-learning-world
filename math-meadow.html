@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Math Meadow — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{
+    font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream);
+    border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1);
+  }
+  .tab.active{ background: var(--sun); }
+  .qcard{
+    background: var(--cream); border-radius:24px; padding: 28px 24px; text-align:center;
+    box-shadow: 0 5px 0 rgba(0,0,0,.12), 0 6px 12px rgba(0,0,0,.1); width:100%; max-width:480px;
+    margin-bottom:16px;
+  }
+  .qtext{ font-size: clamp(28px, 7vw, 44px); color:var(--plum); font-weight:bold; letter-spacing:1px; }
+  .qsub{ font-size:13px; color:var(--plum); opacity:.7; margin-top:4px; }
+  .choices{ display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; width:100%; max-width:480px; }
+  .choice{
+    font-family:inherit; font-size: clamp(20px, 5vw, 28px); font-weight:bold; color:var(--plum);
+    background:#fff; border:3px solid transparent; border-radius:18px; padding:16px 10px; cursor:pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,.1); transition: transform .08s ease;
+  }
+  .choice:active{ transform: translateY(2px); }
+  .choice.correct{ background: var(--sun); border-color:#fff; }
+  .choice.wrong{ background:#ffb4b4; }
+  .progressWrap{ width:100%; max-width:480px; height:10px; background:rgba(255,255,255,.6); border-radius:6px; overflow:hidden; margin-bottom:10px;}
+  .progressBar{ height:100%; background: var(--berry); width:0%; transition: width .3s ease; }
+  .quizResult{ text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🧮 Math Meadow</h1>
+  <div class="subtitle">Numbers, sums, and a speedy quiz!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill">🔥 Streak <span id="streakNum">0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Let's do some math! Pick a mode below.</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab" data-mode="missing">🕳️ Missing Number</button>
+    <button class="tab" data-mode="add">➕ Addition</button>
+    <button class="tab" data-mode="mul">✖️ Multiplication</button>
+    <button class="tab" data-mode="quiz">🏁 Quiz</button>
+  </div>
+
+  <div id="progressWrap" class="progressWrap" style="display:none;"><div class="progressBar" id="progressBar"></div></div>
+
+  <div class="qcard" id="qcard">
+    <div class="qtext" id="qtext">Pick a mode!</div>
+    <div class="qsub" id="qsub"></div>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div id="quizResult" class="quizResult" style="display:none;"></div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="nextBtn">🔄 New Question</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Tap the correct flower to answer!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('math-meadow');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=>{ Twinkle.setAge(ageSelect.value); newQuestion(); });
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const qtext = document.getElementById('qtext');
+  const qsub = document.getElementById('qsub');
+  const choicesEl = document.getElementById('choices');
+  const streakNumEl = document.getElementById('streakNum');
+  const nextBtn = document.getElementById('nextBtn');
+  const tabs = document.querySelectorAll('.tab');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const quizResult = document.getElementById('quizResult');
+  const qcard = document.getElementById('qcard');
+
+  let mode = 'missing';
+  let streak = 0;
+  let quizQuestions = [], quizIndex = 0, quizScore = 0;
+  const QUIZ_LEN = 8;
+
+  function ranges(){
+    const band = Twinkle.getAge();
+    if(band === 'small') return { addMax:10, mulMax:5, missingMax:10, allowSub:false, allowDiv:false };
+    if(band === 'big') return { addMax:100, mulMax:12, missingMax:50, allowSub:true, allowDiv:true };
+    return { addMax:20, mulMax:10, missingMax:20, allowSub:true, allowDiv:false };
+  }
+
+  function makeChoices(answer, spread){
+    const set = new Set([answer]);
+    while(set.size < 4){
+      const delta = Twinkle.randInt(1, spread);
+      const cand = Math.random() < 0.5 ? answer + delta : answer - delta;
+      if(cand >= 0) set.add(cand);
+    }
+    return Twinkle.shuffle(Array.from(set));
+  }
+
+  function genMissing(){
+    const r = ranges();
+    const a = Twinkle.randInt(1, r.missingMax);
+    const b = Twinkle.randInt(1, r.missingMax - Math.min(a, r.missingMax-1) || 1);
+    const sum = a + b;
+    const hideFirst = Math.random() < 0.5;
+    const answer = hideFirst ? a : b;
+    const text = hideFirst ? `? + ${b} = ${sum}` : `${a} + ? = ${sum}`;
+    return { text, sub:'Find the missing number', answer, choices: makeChoices(answer, 5) };
+  }
+  function genAdd(){
+    const r = ranges();
+    const isSub = r.allowSub && Math.random() < 0.35;
+    let a = Twinkle.randInt(1, r.addMax);
+    let b = Twinkle.randInt(1, r.addMax);
+    if(isSub && a < b) [a,b] = [b,a];
+    const answer = isSub ? a-b : a+b;
+    return { text: `${a} ${isSub?'−':'+'} ${b} = ?`, sub: isSub ? 'Subtraction' : 'Addition', answer, choices: makeChoices(answer, Math.max(4, Math.round(r.addMax*0.2))) };
+  }
+  function genMul(){
+    const r = ranges();
+    const isDiv = r.allowDiv && Math.random() < 0.3;
+    if(isDiv){
+      const b = Twinkle.randInt(2, r.mulMax);
+      const answer = Twinkle.randInt(2, r.mulMax);
+      const a = b * answer;
+      return { text: `${a} ÷ ${b} = ?`, sub:'Division', answer, choices: makeChoices(answer, 4) };
+    }
+    const a = Twinkle.randInt(2, r.mulMax);
+    const b = Twinkle.randInt(2, r.mulMax);
+    const answer = a*b;
+    return { text: `${a} × ${b} = ?`, sub:'Multiplication', answer, choices: makeChoices(answer, Math.max(6, r.mulMax)) };
+  }
+  function genAny(){
+    return Twinkle.pick([genMissing, genAdd, genMul])();
+  }
+
+  let current = null;
+
+  function renderQuestion(q){
+    current = q;
+    qtext.textContent = q.text;
+    qsub.textContent = q.sub || '';
+    choicesEl.innerHTML = '';
+    q.choices.forEach(choice=>{
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.textContent = choice;
+      btn.addEventListener('click', ()=> handleAnswer(choice, btn));
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(choice, btn){
+    Twinkle.ensureAudio();
+    const correct = choice === current.answer;
+    document.querySelectorAll('.choice').forEach(b=> b.disabled = true);
+    if(correct){
+      btn.classList.add('correct');
+      Twinkle.playCorrect();
+      streak += 1; streakNumEl.textContent = streak;
+      Twinkle.addStars(1);
+      Twinkle.say(Twinkle.pick(["Yes! Great math!","Correct! You're on fire!","Nice job!","Twinkle is impressed!"]), 'happy');
+      if(streak === 10) Twinkle.awardBadge('math-streak-10', 'Math Streak x10');
+    } else {
+      btn.classList.add('wrong');
+      const rightBtn = Array.from(document.querySelectorAll('.choice')).find(b=> parseInt(b.textContent,10) === current.answer);
+      if(rightBtn) rightBtn.classList.add('correct');
+      Twinkle.playWrong();
+      streak = 0; streakNumEl.textContent = streak;
+      Twinkle.say(`Not quite, the answer was ${current.answer}. Try another!`, 'oops');
+    }
+    if(mode === 'quiz'){
+      if(correct) quizScore += 1;
+      quizIndex += 1;
+      setTimeout(advanceQuiz, 1100);
+    } else {
+      setTimeout(newQuestion, correct ? 900 : 1400);
+    }
+  }
+
+  function newQuestion(){
+    quizResult.style.display = 'none';
+    qcard.style.display = ''; choicesEl.style.display = '';
+    if(mode === 'missing') renderQuestion(genMissing());
+    else if(mode === 'add') renderQuestion(genAdd());
+    else if(mode === 'mul') renderQuestion(genMul());
+  }
+
+  function startQuiz(){
+    progressWrap.style.display = '';
+    quizQuestions = []; quizIndex = 0; quizScore = 0;
+    for(let i=0;i<QUIZ_LEN;i++) quizQuestions.push(genAny());
+    quizResult.style.display = 'none';
+    qcard.style.display = ''; choicesEl.style.display = '';
+    Twinkle.say("Quiz time! Answer as many as you can!", 'happy');
+    advanceQuiz(true);
+  }
+  function advanceQuiz(first){
+    if(!first) progressBar.style.width = Math.round((quizIndex/QUIZ_LEN)*100) + '%';
+    if(quizIndex >= QUIZ_LEN){
+      finishQuiz();
+      return;
+    }
+    renderQuestion(quizQuestions[quizIndex]);
+  }
+  function finishQuiz(){
+    progressBar.style.width = '100%';
+    qcard.style.display = 'none'; choicesEl.style.display = 'none';
+    quizResult.style.display = '';
+    const pct = Math.round((quizScore/QUIZ_LEN)*100);
+    quizResult.innerHTML = `<div class="qcard"><div class="qtext" style="font-size:32px;">${quizScore}/${QUIZ_LEN} 🎉</div><div class="qsub">${pct}% correct</div></div>`;
+    Twinkle.burstConfetti(); Twinkle.playWin();
+    Twinkle.addStars(quizScore);
+    if(pct >= 80) { Twinkle.say("Amazing quiz score! You're a math star!", 'happy'); Twinkle.awardBadge('math-quiz-80', 'Quiz Whiz'); }
+    else if(pct >= 50) Twinkle.say("Good job on the quiz! Keep practicing!", 'happy');
+    else Twinkle.say("Nice try! Let's practice a bit more.", 'happy');
+  }
+
+  tabs.forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      progressWrap.style.display = mode === 'quiz' ? '' : 'none';
+      nextBtn.style.display = mode === 'quiz' ? 'none' : '';
+      if(mode === 'quiz') startQuiz(); else newQuestion();
+    });
+  });
+  tabs[0].classList.add('active');
+
+  nextBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); newQuestion(); });
+
+  Twinkle.ensureOnboarded(()=>{ newQuestion(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Let's do some math! Pick a mode and tap the right answer!");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

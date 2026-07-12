@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Science Discoveries — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+  .cardsGrid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap:14px; width:100%; max-width:760px; }
+  .sciCard{ background: var(--cream); border-radius:20px; padding:16px; box-shadow: 0 4px 0 rgba(0,0,0,.1), 0 5px 10px rgba(0,0,0,.08); }
+  .sciTop{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .sciIcon{ font-size:36px; }
+  .sciName{ font-weight:bold; color:var(--plum); font-size:16px; }
+  .sciYear{ font-size:12px; color:var(--plum); opacity:.65; }
+  .sciDiscovery{ font-size:13px; color:var(--plum); font-weight:bold; margin:6px 0 2px; }
+  .sciExplain{ font-size:13px; color:var(--plum); opacity:.85; line-height:1.4; }
+  .sayRow{ display:flex; gap:8px; margin-top:10px; }
+  .sayBtn{ border:none; background: var(--sky-deep); color:#fff; border-radius:12px; padding:7px 10px; font-size:12px; cursor:pointer; font-weight:bold;}
+  .sayBtn.alt{ background: var(--berry); }
+
+  .quizCard{ background: var(--cream); border-radius:22px; padding:22px; text-align:center; width:100%; max-width:520px; box-shadow: 0 5px 0 rgba(0,0,0,.1); margin-bottom:14px; }
+  .quizQ{ font-size: clamp(16px, 3.8vw, 21px); font-weight:bold; color:var(--plum); margin-bottom:10px; }
+  .quizChoices{ display:grid; grid-template-columns: repeat(2,1fr); gap:10px; }
+  .quizChoices button{
+    font-family:inherit; font-weight:bold; font-size:13px; color:var(--plum); background:#fff; border:none;
+    border-radius:14px; padding:12px 8px; cursor:pointer; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+  }
+  .quizChoices button.correct{ background: var(--sun); }
+  .quizChoices button.wrong{ background:#ffb4b4; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🔬 Science Discoveries</h1>
+  <div class="subtitle">Meet the scientists who changed the world!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Tap a card to learn — and hear names out loud!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-mode="cards">📚 Discovery Cards</button>
+    <button class="tab" data-mode="quiz">🏁 Match Quiz</button>
+  </div>
+
+  <div class="cardsGrid" id="cardsGrid"></div>
+
+  <div class="quizCard" id="quizCard" style="display:none;">
+    <div class="quizQ" id="quizQ"></div>
+    <div class="quizChoices" id="quizChoices"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Tap 🔊 Name or 🔊 Discovery to hear pronunciation!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('science-discoveries');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=>{ Twinkle.setAge(ageSelect.value); renderCards(); });
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const discoveries = [
+    { icon:'🍎', name:'Isaac Newton', year:'1687', discovery:'Gravity',
+      small:'He figured out why things fall down instead of floating away!',
+      medium:'He explained gravity — the invisible pull that keeps our feet on the ground and planets circling the sun.',
+      big:'He formulated the law of universal gravitation and the laws of motion, laying the foundation for classical physics.' },
+    { icon:'💡', name:'Thomas Edison', year:'1879', discovery:'The Light Bulb',
+      small:'He made a bulb that glows with electricity so we can see at night!',
+      medium:'He improved the electric light bulb, making indoor electric light possible in homes everywhere.',
+      big:'He developed a practical, long-lasting incandescent light bulb and built the first electric power distribution system.' },
+    { icon:'📞', name:'Alexander Graham Bell', year:'1876', discovery:'The Telephone',
+      small:'He invented a machine that lets people talk from far away!',
+      medium:'He invented the telephone, letting voices travel across wires so people could talk over long distances.',
+      big:'He patented the first practical telephone, transforming long-distance communication forever.' },
+    { icon:'🦠', name:'Alexander Fleming', year:'1928', discovery:'Penicillin',
+      small:'He found a special mold that helps doctors make sick people better.',
+      medium:'He discovered penicillin, the first antibiotic medicine, which fights harmful germs in our bodies.',
+      big:'He discovered penicillin from mold, launching the age of antibiotics and saving millions of lives.' },
+    { icon:'⚡', name:'Benjamin Franklin', year:'1752', discovery:'Electricity',
+      small:'He flew a kite in a storm and learned that lightning is electricity!',
+      medium:'He experimented with lightning and helped show that electricity is a natural force we can study and use.',
+      big:'His kite experiment demonstrated the electrical nature of lightning, advancing the study of electricity.' },
+    { icon:'🌍', name:'Albert Einstein', year:'1905', discovery:'Theory of Relativity',
+      small:'He was a super smart scientist who thought deeply about time and space.',
+      medium:'He discovered that time and space are connected, and that energy and matter are linked (E = mc²).',
+      big:'He developed the theories of special and general relativity, reshaping our understanding of space, time, and gravity.' },
+    { icon:'💉', name:'Edward Jenner', year:'1796', discovery:'Vaccination',
+      small:'He found a way to keep people from getting a very bad sickness.',
+      medium:'He created the first vaccine, a safe way to help our bodies fight off dangerous diseases.',
+      big:'He pioneered the smallpox vaccine, founding the field of immunology and vaccination science.' },
+    { icon:'🧬', name:'Rosalind Franklin', year:'1952', discovery:"DNA's Structure",
+      small:'She took a special picture that helped scientists understand what makes us who we are.',
+      medium:'Her X-ray images revealed the twisted-ladder shape of DNA, the code inside every living thing.',
+      big:'Her X-ray diffraction images were crucial evidence for discovering the double-helix structure of DNA.' },
+    { icon:'🔭', name:'Galileo Galilei', year:'1610', discovery:"Jupiter's Moons",
+      small:'He used a telescope to look at the sky and found moons circling another planet!',
+      medium:'He used a telescope to discover moons orbiting Jupiter, proving not everything circles the Earth.',
+      big:'His telescopic observations of Jupiter\'s moons provided key evidence for the heliocentric model of the solar system.' },
+    { icon:'📻', name:'Marie Curie', year:'1898', discovery:'Radioactivity',
+      small:'She discovered a special kind of glowing energy inside rocks.',
+      medium:'She discovered radioactivity and new elements, and was the first person to win two Nobel Prizes.',
+      big:'She pioneered research on radioactivity, discovering polonium and radium, and remains the only person to win Nobel Prizes in two different sciences.' }
+  ];
+
+  let mode = 'cards';
+
+  function explainFor(d){
+    const band = Twinkle.getAge();
+    return d[band] || d.medium;
+  }
+
+  function renderCards(){
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+    discoveries.forEach(d=>{
+      const card = document.createElement('div');
+      card.className = 'sciCard';
+      card.innerHTML = `
+        <div class="sciTop"><div class="sciIcon">${d.icon}</div><div><div class="sciName">${d.name}</div><div class="sciYear">${d.year}</div></div></div>
+        <div class="sciDiscovery">Discovered: ${d.discovery}</div>
+        <div class="sciExplain">${explainFor(d)}</div>
+        <div class="sayRow">
+          <button class="sayBtn">🔊 Name</button>
+          <button class="sayBtn alt">🔊 Discovery</button>
+        </div>`;
+      const [nameBtn, discBtn] = card.querySelectorAll('.sayBtn');
+      nameBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); Twinkle.speak(d.name); Twinkle.playFlip(); });
+      discBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); Twinkle.speak(`${d.name} discovered ${d.discovery}. ${explainFor(d)}`); Twinkle.playFlip(); });
+      grid.appendChild(card);
+    });
+  }
+
+  // ---------- Quiz ----------
+  function newQuizQuestion(){
+    const answer = Twinkle.pick(discoveries);
+    const others = Twinkle.shuffle(discoveries.filter(d=>d.name!==answer.name)).slice(0,3);
+    const choices = Twinkle.shuffle([answer, ...others]);
+    const askDiscovery = Math.random() < 0.5;
+    document.getElementById('quizQ').textContent = askDiscovery
+      ? `What did ${answer.name} discover?`
+      : `Who discovered ${answer.discovery.toLowerCase().replace(/^the /,'')}?`;
+    const choicesEl = document.getElementById('quizChoices');
+    choicesEl.innerHTML = '';
+    choices.forEach(ch=>{
+      const btn = document.createElement('button');
+      btn.textContent = askDiscovery ? ch.discovery : ch.name;
+      btn.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        document.querySelectorAll('#quizChoices button').forEach(b=>b.disabled=true);
+        const isCorrect = ch.name === answer.name;
+        if(isCorrect){
+          btn.classList.add('correct'); Twinkle.playCorrect(); Twinkle.addStars(2);
+          Twinkle.say(Twinkle.pick(["Brilliant! You're a scientist!","Correct! Great discovery knowledge!","Yes! Well done!"]), 'happy');
+          if(Twinkle.getStars() >= 0) Twinkle.awardBadge('science-quiz', 'Junior Scientist');
+        } else {
+          btn.classList.add('wrong'); Twinkle.playWrong();
+          const rightBtn = Array.from(document.querySelectorAll('#quizChoices button')).find(b=> b.textContent === (askDiscovery?answer.discovery:answer.name));
+          if(rightBtn) rightBtn.classList.add('correct');
+          Twinkle.say(`It was ${askDiscovery?answer.discovery:answer.name}. Let's try another!`, 'oops');
+        }
+        setTimeout(newQuizQuestion, 1600);
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      Twinkle.ensureAudio();
+      document.getElementById('cardsGrid').style.display = mode === 'cards' ? '' : 'none';
+      document.getElementById('quizCard').style.display = mode === 'quiz' ? '' : 'none';
+      if(mode === 'quiz') newQuizQuestion();
+    });
+  });
+
+  Twinkle.ensureOnboarded(()=>{ renderCards(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Tap a card to meet a scientist and hear their name out loud!");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

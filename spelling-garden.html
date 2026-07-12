@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Spelling Garden — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin: 4px 0 14px; }
+  .tab{ font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:var(--cream); border:none; border-radius:16px; padding:8px 14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .tab.active{ background: var(--sun); }
+  .wcard{ background: var(--cream); border-radius:24px; padding: 26px 20px; text-align:center; box-shadow: 0 5px 0 rgba(0,0,0,.12), 0 6px 12px rgba(0,0,0,.1); width:100%; max-width:520px; margin-bottom:16px;}
+  .clueEmoji{ font-size:64px; margin-bottom:6px; }
+  .wordRow{ display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin: 10px 0; }
+  .letterBox{
+    width: 40px; height:48px; border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:24px; font-weight:bold; color:var(--plum); box-shadow: inset 0 0 0 2px rgba(74,59,92,.15);
+  }
+  .letterBox.filled{ background: var(--sun); }
+  .letterBox.blank{ background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 2px var(--berry); }
+  .letterChoices{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .letterBtn{
+    width:52px; height:52px; border-radius:14px; border:none; background:#fff; font-size:22px; font-weight:bold;
+    color:var(--plum); cursor:pointer; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+  }
+  .letterBtn:active{ transform: translateY(2px); }
+  .letterBtn.correct{ background: var(--sun); }
+  .letterBtn.wrong{ background:#ffb4b4; }
+  .meaning{ font-size:14px; color:var(--plum); opacity:.8; margin-top:8px; max-width:400px; }
+
+  /* scrabble */
+  .tileRow{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; min-height:60px; margin: 8px 0 16px; }
+  .tile{
+    position:relative; width:48px; height:52px; border-radius:8px; background: linear-gradient(160deg,#FFE9B8,#F5C86B);
+    display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:22px; color:var(--plum);
+    cursor:pointer; box-shadow: 0 4px 0 #C99A3B; user-select:none;
+  }
+  .tile .pt{ position:absolute; bottom:2px; right:4px; font-size:9px; opacity:.7; }
+  .tile:active{ transform: translateY(2px); }
+  .tile.used{ opacity:.25; pointer-events:none; }
+  .answerRow{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; min-height:56px; margin-bottom:6px; }
+  .answerSlot{
+    width:44px; height:50px; border-radius:8px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 2px var(--berry);
+    display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:22px; color:var(--plum);
+  }
+  .answerSlot.filled{ background:#fff; box-shadow:none; }
+  .scoreLine{ font-weight:bold; color:var(--plum); margin-bottom:6px; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🔤 Spelling Garden</h1>
+  <div class="subtitle">Fill in letters and build words from tiles!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill">🔥 Streak <span id="streakNum">0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Let's grow some spelling skills!</div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab" data-mode="missing">🕳️ Missing Letters</button>
+    <button class="tab" data-mode="scrabble">🀄 Word Builder</button>
+  </div>
+
+  <!-- Missing letters view -->
+  <div class="wcard" id="missingView">
+    <div class="clueEmoji" id="clueEmoji">🐱</div>
+    <div class="wordRow" id="wordRow"></div>
+    <div class="letterChoices" id="letterChoices"></div>
+    <div class="meaning" id="missingMeaning"></div>
+  </div>
+
+  <!-- Scrabble view -->
+  <div class="wcard" id="scrabbleView" style="display:none;">
+    <div class="clueEmoji" id="scrClueEmoji">🐱</div>
+    <div class="scoreLine">Tile Score: <span id="tileScore">0</span></div>
+    <div class="answerRow" id="answerRow"></div>
+    <div class="tileRow" id="tileRow"></div>
+    <div class="meaning" id="scrMeaning"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="nextBtn">🔄 New Word</button>
+  <button class="action secondary" id="clearBtn" style="display:none;">↩️ Clear</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Listen to the word, then tap the right letters!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('spelling-garden');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=>{ Twinkle.setAge(ageSelect.value); newWord(); });
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const words = {
+    small: [
+      {word:'cat',emoji:'🐱'},{word:'sun',emoji:'☀️'},{word:'dog',emoji:'🐶'},{word:'hat',emoji:'🎩'},
+      {word:'fish',emoji:'🐟'},{word:'frog',emoji:'🐸'},{word:'star',emoji:'⭐'},{word:'moon',emoji:'🌙'},
+      {word:'tree',emoji:'🌳'},{word:'book',emoji:'📖'},{word:'duck',emoji:'🦆'},{word:'cake',emoji:'🎂'}
+    ],
+    medium: [
+      {word:'apple',emoji:'🍎'},{word:'tiger',emoji:'🐯'},{word:'garden',emoji:'🌷'},{word:'planet',emoji:'🪐'},
+      {word:'castle',emoji:'🏰'},{word:'rocket',emoji:'🚀'},{word:'dragon',emoji:'🐲'},{word:'flower',emoji:'🌸'},
+      {word:'bridge',emoji:'🌉'},{word:'guitar',emoji:'🎸'},{word:'rabbit',emoji:'🐰'},{word:'pencil',emoji:'✏️'}
+    ],
+    big: [
+      {word:'elephant',emoji:'🐘',meaning:'a very large animal with a long trunk'},
+      {word:'dinosaur',emoji:'🦖',meaning:'an ancient reptile that lived millions of years ago'},
+      {word:'mountain',emoji:'⛰️',meaning:'a very tall, rocky landform'},
+      {word:'treasure',emoji:'💎',meaning:'a collection of valuable things'},
+      {word:'universe',emoji:'🌌',meaning:'all of space and everything in it'},
+      {word:'wonderful',emoji:'✨',meaning:'extremely good or pleasant'},
+      {word:'butterfly',emoji:'🦋',meaning:'an insect with colorful wings'},
+      {word:'chocolate',emoji:'🍫',meaning:'a sweet food made from cacao beans'},
+      {word:'adventure',emoji:'🧭',meaning:'an exciting or unusual experience'},
+      {word:'telescope',emoji:'🔭',meaning:'a tool used to see faraway things, like stars'}
+    ]
+  };
+  const letterValues = {A:1,E:1,I:1,O:1,U:1,L:1,N:1,S:1,T:1,R:1,D:2,G:2,B:3,C:3,M:3,P:3,F:4,H:4,V:4,W:4,Y:4,K:5,J:8,X:8,Q:10,Z:10};
+
+  let mode = 'missing';
+  let streak = 0;
+  const streakNumEl = document.getElementById('streakNum');
+  const tabs = document.querySelectorAll('.tab');
+  const missingView = document.getElementById('missingView');
+  const scrabbleView = document.getElementById('scrabbleView');
+  const clearBtn = document.getElementById('clearBtn');
+
+  function wordList(){ return words[Twinkle.getAge()] || words.medium; }
+
+  // ---------- Missing letters mode ----------
+  let mCurrent = null, mBlanks = [], mFilled = [];
+  function startMissing(){
+    const w = Twinkle.pick(wordList());
+    const letters = w.word.toUpperCase().split('');
+    const blankCount = Twinkle.getAge() === 'small' ? 1 : (Twinkle.getAge()==='medium' ? 2 : 3);
+    const idxs = Twinkle.shuffle(letters.map((_,i)=>i)).slice(0, Math.min(blankCount, letters.length-1));
+    mCurrent = { word:w.word, emoji:w.emoji, meaning:w.meaning, letters, blankIdxs: new Set(idxs) };
+    mFilled = letters.map((l,i)=> mCurrent.blankIdxs.has(i) ? null : l);
+    document.getElementById('clueEmoji').textContent = w.emoji;
+    document.getElementById('missingMeaning').textContent = '';
+    renderMissing();
+    Twinkle.speak(`Spell the word: ${w.word}`);
+    nextBlank();
+  }
+  function renderMissing(){
+    const row = document.getElementById('wordRow');
+    row.innerHTML = '';
+    mCurrent.letters.forEach((l,i)=>{
+      const box = document.createElement('div');
+      const isBlank = mCurrent.blankIdxs.has(i);
+      box.className = 'letterBox' + (isBlank ? (mFilled[i] ? ' filled' : ' blank') : ' filled');
+      box.textContent = isBlank ? (mFilled[i] || '_') : l;
+      row.appendChild(box);
+    });
+  }
+  function nextBlank(){
+    const remaining = Array.from(mCurrent.blankIdxs).filter(i => !mFilled[i]);
+    const choicesEl = document.getElementById('letterChoices');
+    choicesEl.innerHTML = '';
+    if(remaining.length === 0){
+      Twinkle.playWin(); Twinkle.burstConfetti();
+      streak += 1; streakNumEl.textContent = streak;
+      Twinkle.addStars(2);
+      Twinkle.say(Twinkle.pick(["Wonderful spelling!","You spelled it!","Twinkle claps for you!","Super speller!"]), 'happy');
+      Twinkle.speak(mCurrent.word);
+      if(mCurrent.meaning) document.getElementById('missingMeaning').textContent = `${mCurrent.word}: ${mCurrent.meaning}`;
+      if(streak >= 5) Twinkle.awardBadge('spelling-streak-5', 'Spelling Streak x5');
+      return;
+    }
+    const target = remaining[0];
+    const correctLetter = mCurrent.letters[target];
+    const pool = new Set([correctLetter]);
+    while(pool.size < 4){ pool.add(String.fromCharCode(65 + Twinkle.randInt(0,25))); }
+    Twinkle.shuffle(Array.from(pool)).forEach(letter=>{
+      const btn = document.createElement('button');
+      btn.className = 'letterBtn';
+      btn.textContent = letter;
+      btn.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        if(letter === correctLetter){
+          btn.classList.add('correct');
+          Twinkle.playCorrect();
+          mFilled[target] = correctLetter;
+          renderMissing();
+          setTimeout(nextBlank, 350);
+        } else {
+          btn.classList.add('wrong');
+          Twinkle.playWrong();
+          streak = 0; streakNumEl.textContent = streak;
+          Twinkle.say("Try another letter!", 'oops');
+        }
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  // ---------- Scrabble word builder ----------
+  let sCurrent = null, sAnswer = [], sTiles = [];
+  function startScrabble(){
+    const w = Twinkle.pick(wordList());
+    const letters = w.word.toUpperCase().split('');
+    sCurrent = { word:w.word, emoji:w.emoji, meaning:w.meaning, letters };
+    sAnswer = new Array(letters.length).fill(null);
+    sTiles = Twinkle.shuffle(letters.map((l,i)=>({letter:l, id:i, used:false})));
+    document.getElementById('scrClueEmoji').textContent = w.emoji;
+    document.getElementById('scrMeaning').textContent = '';
+    document.getElementById('tileScore').textContent = '0';
+    renderScrabble();
+    Twinkle.speak(`Build the word: ${w.word}`);
+  }
+  function renderScrabble(){
+    const answerRow = document.getElementById('answerRow');
+    answerRow.innerHTML = '';
+    sAnswer.forEach(l=>{
+      const slot = document.createElement('div');
+      slot.className = 'answerSlot' + (l ? ' filled' : '');
+      slot.textContent = l || '';
+      answerRow.appendChild(slot);
+    });
+    const tileRow = document.getElementById('tileRow');
+    tileRow.innerHTML = '';
+    sTiles.forEach(t=>{
+      const tile = document.createElement('div');
+      tile.className = 'tile' + (t.used ? ' used' : '');
+      tile.innerHTML = `${t.letter}<span class="pt">${letterValues[t.letter]||1}</span>`;
+      tile.addEventListener('click', ()=> placeTile(t));
+      tileRow.appendChild(tile);
+    });
+  }
+  function placeTile(t){
+    if(t.used) return;
+    Twinkle.ensureAudio();
+    const nextSlot = sAnswer.findIndex(l=> l === null);
+    if(nextSlot === -1) return;
+    const needed = sCurrent.letters[nextSlot];
+    if(t.letter !== needed){
+      Twinkle.playWrong();
+      Twinkle.say("Hmm, try a different tile!", 'oops');
+      return;
+    }
+    t.used = true;
+    sAnswer[nextSlot] = t.letter;
+    Twinkle.playFlip();
+    const score = sAnswer.filter(Boolean).reduce((sum,l)=> sum + (letterValues[l]||1), 0);
+    document.getElementById('tileScore').textContent = score;
+    renderScrabble();
+    if(sAnswer.every(Boolean)){
+      Twinkle.playWin(); Twinkle.burstConfetti();
+      streak += 1; streakNumEl.textContent = streak;
+      Twinkle.addStars(Math.max(2, Math.round(score/3)));
+      Twinkle.say(Twinkle.pick(["You built it!","Word complete!","Great tile work!","Twinkle loves your spelling!"]), 'happy');
+      Twinkle.speak(sCurrent.word);
+      if(sCurrent.meaning) document.getElementById('scrMeaning').textContent = `${sCurrent.word}: ${sCurrent.meaning}`;
+      if(streak >= 5) Twinkle.awardBadge('spelling-streak-5', 'Spelling Streak x5');
+    }
+  }
+  function clearScrabble(){
+    sAnswer = new Array(sCurrent.letters.length).fill(null);
+    sTiles.forEach(t=> t.used = false);
+    document.getElementById('tileScore').textContent = '0';
+    renderScrabble();
+  }
+
+  function newWord(){
+    if(mode === 'missing') startMissing(); else startScrabble();
+  }
+
+  tabs.forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      missingView.style.display = mode === 'missing' ? '' : 'none';
+      scrabbleView.style.display = mode === 'scrabble' ? '' : 'none';
+      clearBtn.style.display = mode === 'scrabble' ? '' : 'none';
+      Twinkle.ensureAudio();
+      newWord();
+    });
+  });
+  tabs[0].classList.add('active');
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{ Twinkle.ensureAudio(); newWord(); });
+  clearBtn.addEventListener('click', ()=>{ Twinkle.ensureAudio(); clearScrabble(); });
+
+  Twinkle.ensureOnboarded(()=>{ newWord(); });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Let's grow some spelling skills! Listen to the word and tap the letters.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>

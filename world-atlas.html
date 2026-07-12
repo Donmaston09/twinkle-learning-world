@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>World Atlas Explorer — Twinkle's Learning World</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7EC8E3">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Twinkle">
+<style>
+  body{ user-select:none; }
+  .mapWrap{
+    position:relative; width:100%; max-width:680px; aspect-ratio: 16/10;
+    background: linear-gradient(180deg, var(--ocean), #2c5d84);
+    border-radius:26px; box-shadow: 0 6px 0 rgba(0,0,0,.15), 0 8px 16px rgba(0,0,0,.15);
+    overflow:hidden; margin-bottom:16px;
+  }
+  .mapWrap::before{ /* faint grid to feel map-like */
+    content:""; position:absolute; inset:0;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 10% 12.5%;
+  }
+  .continent{
+    position:absolute; border-radius: 40% 55% 45% 50% / 50% 45% 55% 45%;
+    background: var(--grass); box-shadow: 0 4px 0 rgba(0,0,0,.15);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--plum); font-weight:bold; text-align:center; padding:4px;
+    transition: transform .15s ease, filter .15s ease;
+    border: 3px solid rgba(255,255,255,.5);
+  }
+  .continent:hover, .continent:active{ transform: scale(1.05); filter:brightness(1.08); }
+  .continent.selected{ outline: 4px solid var(--sun); }
+  .continent .cico{ font-size: clamp(18px, 3.4vw, 26px); }
+  .continent .cname{ font-size: clamp(9px, 1.8vw, 12px); }
+
+  #na{ left:4%; top:10%; width:22%; height:34%; background:#8FD14F; }
+  #sa{ left:16%; top:48%; width:16%; height:38%; background:#6CB52E; }
+  #eu{ left:44%; top:8%; width:15%; height:24%; background:#B3DE6B; }
+  #af{ left:42%; top:36%; width:19%; height:42%; background:#5EA83B; }
+  #as{ left:60%; top:6%; width:30%; height:40%; background:#9BD65C; }
+  #oc{ left:74%; top:58%; width:18%; height:24%; background:#7FC94A; }
+
+  .panel{
+    background: var(--cream); border-radius:22px; padding:18px; width:100%; max-width:680px;
+    box-shadow: 0 5px 0 rgba(0,0,0,.1), 0 6px 12px rgba(0,0,0,.1); margin-bottom:16px;
+  }
+  .panelTitle{ font-size:20px; font-weight:bold; color:var(--plum); margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .countryCard{
+    display:flex; align-items:center; gap:12px; background:#fff; border-radius:14px; padding:10px 12px; margin-bottom:8px;
+    box-shadow: 0 2px 0 rgba(0,0,0,.06);
+  }
+  .flag{ font-size:30px; }
+  .cinfo{ flex:1; }
+  .cinfo .country{ font-weight:bold; color:var(--plum); font-size:15px; }
+  .cinfo .capital{ font-size:13px; color:var(--plum); opacity:.8; }
+  .cinfo .fact{ font-size:12px; color:var(--plum); opacity:.65; margin-top:2px; }
+  .sayBtn{ border:none; background: var(--sky-deep); color:#fff; border-radius:12px; padding:8px 10px; font-size:14px; cursor:pointer; }
+
+  .quizCard{ background: var(--cream); border-radius:22px; padding:22px; text-align:center; width:100%; max-width:520px; box-shadow: 0 5px 0 rgba(0,0,0,.1); margin-bottom:14px; }
+  .quizQ{ font-size: clamp(17px, 4vw, 22px); font-weight:bold; color:var(--plum); margin-bottom:10px; }
+  .quizChoices{ display:grid; grid-template-columns: repeat(2,1fr); gap:10px; }
+  .quizChoices button{
+    font-family:inherit; font-weight:bold; font-size:14px; color:var(--plum); background:#fff; border:none;
+    border-radius:14px; padding:12px 8px; cursor:pointer; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+  }
+  .quizChoices button.correct{ background: var(--sun); }
+  .quizChoices button.wrong{ background:#ffb4b4; }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<canvas id="confetti"></canvas>
+
+<div class="topbar"><a class="homeBtn" href="index.html">🏠 Home</a><div></div></div>
+<header>
+  <h1>🗺️ World Atlas Explorer</h1>
+  <div class="subtitle">Tap a continent to explore countries and capital cities!</div>
+</header>
+
+<div class="hud">
+  <div class="pill">⭐ <span data-star-total>0</span></div>
+  <div class="pill select">🎚️ <select data-age-select id="ageSelect">
+    <option value="small">Age 5–7</option><option value="medium">Age 7–10</option><option value="big">Age 10–13</option>
+  </select></div>
+</div>
+
+<div class="mascot-row">
+  <div class="mascot" id="mascot">✨</div>
+  <div class="speech" id="speech">Let's explore the world! Tap a green continent.</div>
+</div>
+
+<main>
+  <div class="mapWrap" id="mapWrap">
+    <div class="continent" id="na" data-c="na"><div class="cico">🌎</div><div class="cname">North America</div></div>
+    <div class="continent" id="sa" data-c="sa"><div class="cico">🌎</div><div class="cname">South America</div></div>
+    <div class="continent" id="eu" data-c="eu"><div class="cico">🌍</div><div class="cname">Europe</div></div>
+    <div class="continent" id="af" data-c="af"><div class="cico">🌍</div><div class="cname">Africa</div></div>
+    <div class="continent" id="as" data-c="as"><div class="cico">🌏</div><div class="cname">Asia</div></div>
+    <div class="continent" id="oc" data-c="oc"><div class="cico">🌏</div><div class="cname">Oceania</div></div>
+  </div>
+
+  <div class="panel" id="panel" style="display:none;">
+    <div class="panelTitle" id="panelTitle"></div>
+    <div id="countryList"></div>
+  </div>
+
+  <div class="quizCard" id="quizCard" style="display:none;">
+    <div class="quizQ" id="quizQ"></div>
+    <div class="quizChoices" id="quizChoices"></div>
+  </div>
+</main>
+
+<div class="btnbar">
+  <button class="action" id="quizBtn">🌍 Capitals Quiz</button>
+  <button class="action secondary" id="soundBtn">🔊 Sound On</button>
+  <button class="action secondary" id="voiceBtn">🗣️ Voice On</button>
+</div>
+<div class="hint" id="hint">Tap a continent, then tap 🔊 next to a country to hear it!</div>
+
+<footer>Made with care for curious young learners 🌱</footer>
+<div class="creditFooter">Created by Tony Onoja · School of Health Sciences, University of Surrey, UK<br>Contact: <a href="mailto:donmaston09@gmail.com">donmaston09@gmail.com</a></div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+  Twinkle.initConfetti();
+  Twinkle.bindMascot('mascot','speech');
+  Twinkle.setGame('world-atlas');
+
+  const ageSelect = document.getElementById('ageSelect');
+  ageSelect.value = Twinkle.getAge();
+  ageSelect.addEventListener('change', ()=> Twinkle.setAge(ageSelect.value));
+
+  const soundBtn = document.getElementById('soundBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  let soundOn = true, voiceOn = true;
+  soundBtn.addEventListener('click', ()=>{ soundOn=!soundOn; Twinkle.setSoundOn(soundOn); soundBtn.textContent = soundOn?'🔊 Sound On':'🔇 Sound Off'; });
+  voiceBtn.addEventListener('click', ()=>{ voiceOn=!voiceOn; Twinkle.setVoiceOn(voiceOn); voiceBtn.textContent = voiceOn?'🗣️ Voice On':'🤐 Voice Off'; });
+  if(!Twinkle.hasSpeech) voiceBtn.style.display = 'none';
+
+  const continents = {
+    na: { name:'North America', icon:'🌎', countries:[
+      {country:'United States', capital:'Washington, D.C.', flag:'🇺🇸', fact:'Home to the Grand Canyon.'},
+      {country:'Canada', capital:'Ottawa', flag:'🇨🇦', fact:'Has more lakes than the rest of the world combined.'},
+      {country:'Mexico', capital:'Mexico City', flag:'🇲🇽', fact:'Built on top of an ancient Aztec city.'}
+    ]},
+    sa: { name:'South America', icon:'🌎', countries:[
+      {country:'Brazil', capital:'Brasília', flag:'🇧🇷', fact:'Home to most of the Amazon rainforest.'},
+      {country:'Argentina', capital:'Buenos Aires', flag:'🇦🇷', fact:'Famous for tango dancing.'},
+      {country:'Peru', capital:'Lima', flag:'🇵🇪', fact:'Home to the ancient city of Machu Picchu.'}
+    ]},
+    eu: { name:'Europe', icon:'🌍', countries:[
+      {country:'France', capital:'Paris', flag:'🇫🇷', fact:'Home to the Eiffel Tower.'},
+      {country:'United Kingdom', capital:'London', flag:'🇬🇧', fact:'Home to Big Ben, a giant clock tower.'},
+      {country:'Italy', capital:'Rome', flag:'🇮🇹', fact:'Shaped like a boot!'},
+      {country:'Germany', capital:'Berlin', flag:'🇩🇪', fact:'Famous for its fairy-tale castles.'},
+      {country:'Spain', capital:'Madrid', flag:'🇪🇸', fact:'Home to colorful flamenco dancing.'}
+    ]},
+    af: { name:'Africa', icon:'🌍', countries:[
+      {country:'Egypt', capital:'Cairo', flag:'🇪🇬', fact:'Home to the Great Pyramids.'},
+      {country:'Kenya', capital:'Nairobi', flag:'🇰🇪', fact:'Famous for lions, elephants and safaris.'},
+      {country:'Nigeria', capital:'Abuja', flag:'🇳🇬', fact:'The most populous country in Africa.'},
+      {country:'South Africa', capital:'Pretoria', flag:'🇿🇦', fact:'Has three capital cities!'}
+    ]},
+    as: { name:'Asia', icon:'🌏', countries:[
+      {country:'China', capital:'Beijing', flag:'🇨🇳', fact:'Home to the Great Wall, visible from space!'},
+      {country:'Japan', capital:'Tokyo', flag:'🇯🇵', fact:'Has more than 6,000 islands.'},
+      {country:'India', capital:'New Delhi', flag:'🇮🇳', fact:'Home to the beautiful Taj Mahal.'},
+      {country:'Russia', capital:'Moscow', flag:'🇷🇺', fact:'The largest country in the world.'}
+    ]},
+    oc: { name:'Oceania', icon:'🌏', countries:[
+      {country:'Australia', capital:'Canberra', flag:'🇦🇺', fact:'Home to kangaroos and koalas.'},
+      {country:'New Zealand', capital:'Wellington', flag:'🇳🇿', fact:'Has more sheep than people!'}
+    ]}
+  };
+
+  function countLimit(){
+    const band = Twinkle.getAge();
+    return band === 'small' ? 2 : (band === 'medium' ? 3 : 99);
+  }
+
+  const panel = document.getElementById('panel');
+  const panelTitle = document.getElementById('panelTitle');
+  const countryList = document.getElementById('countryList');
+  const quizCard = document.getElementById('quizCard');
+
+  document.querySelectorAll('.continent').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      Twinkle.ensureAudio();
+      document.querySelectorAll('.continent').forEach(c=>c.classList.remove('selected'));
+      el.classList.add('selected');
+      quizCard.style.display = 'none';
+      showContinent(el.dataset.c);
+    });
+  });
+
+  function showContinent(key){
+    const c = continents[key];
+    panel.style.display = '';
+    panelTitle.textContent = `${c.icon} ${c.name}`;
+    countryList.innerHTML = '';
+    const list = c.countries.slice(0, countLimit());
+    list.forEach(item=>{
+      const card = document.createElement('div');
+      card.className = 'countryCard';
+      card.innerHTML = `
+        <div class="flag">${item.flag}</div>
+        <div class="cinfo">
+          <div class="country">${item.country}</div>
+          <div class="capital">Capital: ${item.capital}</div>
+          <div class="fact">${item.fact}</div>
+        </div>
+        <button class="sayBtn">🔊</button>`;
+      card.querySelector('.sayBtn').addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        Twinkle.speak(`${item.country}. The capital of ${item.country} is ${item.capital}.`);
+        Twinkle.playFlip();
+      });
+      countryList.appendChild(card);
+    });
+    Twinkle.say(`Welcome to ${c.name}! Tap the speaker to hear each country.`, 'happy');
+  }
+
+  // ---------- Capitals quiz ----------
+  function allCountries(){
+    let list = [];
+    Object.values(continents).forEach(c=> list = list.concat(c.countries));
+    return list;
+  }
+  document.getElementById('quizBtn').addEventListener('click', ()=>{
+    Twinkle.ensureAudio();
+    panel.style.display = 'none';
+    quizCard.style.display = '';
+    document.querySelectorAll('.continent').forEach(c=>c.classList.remove('selected'));
+    newQuizQuestion();
+  });
+  function newQuizQuestion(){
+    const pool = allCountries();
+    const answer = Twinkle.pick(pool);
+    const others = Twinkle.shuffle(pool.filter(p=>p.country!==answer.country)).slice(0,3);
+    const choices = Twinkle.shuffle([answer, ...others]);
+    const askCapital = Math.random() < 0.5;
+    document.getElementById('quizQ').textContent = askCapital
+      ? `What is the capital of ${answer.country}?`
+      : `${answer.capital} is the capital of which country?`;
+    const choicesEl = document.getElementById('quizChoices');
+    choicesEl.innerHTML = '';
+    choices.forEach(ch=>{
+      const btn = document.createElement('button');
+      btn.textContent = askCapital ? ch.capital : ch.country;
+      btn.addEventListener('click', ()=>{
+        Twinkle.ensureAudio();
+        document.querySelectorAll('#quizChoices button').forEach(b=>b.disabled=true);
+        const isCorrect = ch.country === answer.country;
+        if(isCorrect){
+          btn.classList.add('correct'); Twinkle.playCorrect(); Twinkle.addStars(2);
+          Twinkle.say(Twinkle.pick(["Yes! Great geography!","Correct! You know your maps!","Nice one, explorer!"]), 'happy');
+        } else {
+          btn.classList.add('wrong'); Twinkle.playWrong();
+          const rightBtn = Array.from(document.querySelectorAll('#quizChoices button')).find(b=> b.textContent === (askCapital?answer.capital:answer.country));
+          if(rightBtn) rightBtn.classList.add('correct');
+          Twinkle.say(`It was ${askCapital? answer.capital : answer.country}. Let's try another!`, 'oops');
+        }
+        setTimeout(newQuizQuestion, 1400);
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  Twinkle.ensureOnboarded(()=>{
+    showContinent('na');
+    document.getElementById('na').classList.add('selected');
+  });
+
+  let hasGreeted = false;
+  function greetOnce(){
+    if(hasGreeted) return; hasGreeted = true;
+    Twinkle.ensureAudio();
+    Twinkle.speak("Let's explore the world! Tap a green continent to see its countries.");
+    document.removeEventListener('pointerdown', greetOnce);
+  }
+  document.addEventListener('pointerdown', greetOnce);
+})();
+</script>
+</body>
+</html>
